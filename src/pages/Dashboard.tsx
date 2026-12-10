@@ -159,6 +159,40 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* ── Safe to Spend Today ── */}
+      {(() => {
+        const today2 = new Date();
+        const paydayDay = (state as any).paydayDate ?? 1;
+        const thisMonthExp = state.transactions
+          .filter(t => t.type === 'expense' && t.year === today2.getFullYear() && t.month === today2.getMonth() + 1)
+          .reduce((s, t) => s + t.amount, 0);
+        const budget = state.overallBudget ?? 0;
+        if (budget === 0) return null;
+        const rem = Math.max(0, budget - thisMonthExp);
+        const paydayThisMonth = new Date(today2.getFullYear(), today2.getMonth(), paydayDay);
+        const daysLeft = paydayThisMonth > today2
+          ? Math.ceil((paydayThisMonth.getTime() - today2.getTime()) / 86400000)
+          : Math.ceil((new Date(today2.getFullYear(), today2.getMonth() + 1, paydayDay).getTime() - today2.getTime()) / 86400000);
+        const safe = Math.max(0, Math.floor(rem / Math.max(1, daysLeft)));
+        return (
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0d2218] to-[#0a1a10] border border-emerald-500/20 p-4">
+            <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-emerald-500/10 blur-xl" />
+            <div className="relative flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-semibold text-emerald-400/70 uppercase tracking-widest mb-0.5">Safe to spend today</p>
+                <p className="text-2xl font-bold text-emerald-300 tabular-nums">{fmt(safe)}</p>
+                <p className="text-[10px] text-white/35 mt-1">{fmt(rem)} left · {daysLeft}d to payday</p>
+              </div>
+              <div className="text-right shrink-0">
+                <p className="text-[10px] text-white/40 mb-0.5">Spent</p>
+                <p className="text-sm font-bold text-rose-400 tabular-nums">{fmt(thisMonthExp)}</p>
+                <p className="text-[10px] text-white/40 mt-1">of {fmt(budget)}</p>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Savings Rate */}
       <div className="glass-card rounded-xl p-4">
         <div className="flex items-center justify-between mb-2">

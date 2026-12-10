@@ -4,20 +4,21 @@ import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, ArrowLeftRight, TrendingUp, PieChart, BarChart3,
   Settings, BarChart2, BookOpen, Users, LogOut, X, Upload,
-  FileSpreadsheet,
+  FileSpreadsheet, CalendarClock,
 } from 'lucide-react';
 
 const navItems = [
-  { to: '/',             icon: LayoutDashboard, label: 'Dashboard'  },
-  { to: '/transactions', icon: ArrowLeftRight,  label: 'Transactions' },
-  { to: '/income',       icon: TrendingUp,      label: 'Income'     },
-  { to: '/budget',       icon: PieChart,        label: 'Expenses'   },
-  { to: '/reports',      icon: BarChart3,       label: 'Reports'    },
-  { to: '/summary',      icon: FileSpreadsheet, label: 'Summary'    },
-  { to: '/persons',      icon: Users,           label: 'Person-wise'},
-  { to: '/ledger',       icon: BookOpen,        label: 'Ledger'     },
-  { to: '/bulk-upload',  icon: Upload,          label: 'Bulk Upload'},
-  { to: '/settings',     icon: Settings,        label: 'Settings'   },
+  { to: '/',             icon: LayoutDashboard, label: 'Dashboard'   },
+  { to: '/transactions', icon: ArrowLeftRight,  label: 'Transactions'},
+  { to: '/income',       icon: TrendingUp,      label: 'Income'      },
+  { to: '/budget',       icon: PieChart,        label: 'Expenses'    },
+  { to: '/reports',      icon: BarChart3,       label: 'Reports'     },
+  { to: '/plan',         icon: CalendarClock,   label: 'Plan'        },
+  { to: '/summary',      icon: FileSpreadsheet, label: 'Summary'     },
+  { to: '/persons',      icon: Users,           label: 'Person-wise' },
+  { to: '/ledger',       icon: BookOpen,        label: 'Ledger'      },
+  { to: '/bulk-upload',  icon: Upload,          label: 'Bulk Upload' },
+  { to: '/settings',     icon: Settings,        label: 'Settings'    },
 ];
 
 interface SidebarProps {

@@ -120,6 +120,7 @@ export async function loadFromSupabase(userId: string): Promise<FinancialState> 
       ledgerConfig: configMap['ledgerConfig'],
       overallBudget: configMap['overallBudget'],
       summaryConfig: configMap['summaryConfig'],
+      paydayDate: configMap['paydayDate'],
     };
 
     saveLocalState(state, userId);

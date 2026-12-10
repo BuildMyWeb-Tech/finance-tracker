@@ -163,6 +163,8 @@ export interface FinancialState {
   overallBudget?: number;
   // ✅ Summary page group config
   summaryConfig?: SummaryConfig;
+  // ✅ Payday day-of-month (1-31) for Safe to Spend calculation
+  paydayDate?: number;
 }
 
 export interface SummaryGroup {

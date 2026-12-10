@@ -200,7 +200,12 @@ function PaymentModeRadio({ value, onChange }: { value: PaymentMode; onChange: (
 
 type FormTab = 'manual' | 'image';
 
-export default function TransactionForm({ onSuccess }: { onSuccess?: () => void }) {
+export default function TransactionForm({ onSuccess, trigger, externalOpen, onExternalOpenChange }: {
+  onSuccess?: () => void;
+  trigger?: React.ReactNode;
+  externalOpen?: boolean;
+  onExternalOpenChange?: (v: boolean) => void;
+}) {
   const { addTransaction } = useFinance();
   const { persons, getCategoriesFor, getAccountsForPerson, accounts, transactionGroups } = useAppData();
   const [open, setOpen] = useState(false);
@@ -284,12 +289,22 @@ export default function TransactionForm({ onSuccess }: { onSuccess?: () => void 
     onSuccess?.();
   };
 
+  const isControlled = externalOpen !== undefined;
+  const dialogOpen = isControlled ? externalOpen! : open;
+  const setDialogOpen = (v: boolean) => {
+    if (isControlled) onExternalOpenChange?.(v);
+    else setOpen(v);
+    if (!v) setTab('manual');
+  };
+
   return (
-    <Dialog open={open} onOpenChange={v => { setOpen(v); if (!v) setTab('manual'); }}>
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
       <DialogTrigger asChild>
-        <Button className="gradient-primary text-primary-foreground rounded-full h-14 w-14 fixed bottom-20 right-4 z-50 shadow-lg hover:shadow-xl transition-shadow">
-          <Plus className="h-6 w-6" />
-        </Button>
+        {trigger ?? (
+          <Button className="gradient-primary text-primary-foreground rounded-full h-14 w-14 fixed bottom-20 right-4 z-50 shadow-lg hover:shadow-xl transition-shadow">
+            <Plus className="h-6 w-6" />
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-w-md mx-auto max-h-[90vh] overflow-y-auto">
         <DialogHeader>

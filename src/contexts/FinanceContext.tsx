@@ -43,6 +43,7 @@ interface FinanceContextType {
   setTransactionGroups: (groups: TransactionGroup[]) => Promise<void>;
   setOverallBudget: (amount: number) => Promise<void>;
   setSummaryConfig: (cfg: SummaryConfig) => Promise<void>;
+  setPaydayDate: (day: number) => Promise<void>;
   missingMoneyLog: MissingMoneyEntry[];
   logMissingMoney: (date: string, amount: number) => void;
   migrateData: () => Promise<{ success: boolean; message: string }>;
@@ -248,6 +249,11 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     await saveConfig('overallBudget', amount, userId);
   }, [userId]);
 
+  const setPaydayDate = useCallback(async (day: number) => {
+    setState(s => ({ ...s, paydayDate: day }));
+    await saveConfig('paydayDate', day, userId);
+  }, [userId]);
+
   const setSummaryConfig = useCallback(async (cfg: SummaryConfig) => {
     setState(s => ({ ...s, summaryConfig: cfg }));
     await saveConfig('summaryConfig', cfg, userId);
@@ -294,6 +300,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       setIncomeSources, setExpenseSources, setAccountNames, setCustomAccounts, setCustomPersons, setTransactionGroups,
       setOverallBudget,
       setSummaryConfig,
+      setPaydayDate,
       missingMoneyLog, logMissingMoney,
       migrateData, refreshFromCloud,
       selectedYear, selectedMonth, setSelectedYear, setSelectedMonth,
