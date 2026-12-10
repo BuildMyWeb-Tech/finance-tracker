@@ -96,56 +96,66 @@ export default function Dashboard() {
     s === 'error' ? 'bg-destructive/8' : s === 'warning' ? 'bg-warning/8' : 'bg-muted/30';
 
   return (
-    <div className="pb-20 px-4 pt-4 max-w-lg mx-auto space-y-4 animate-slide-up">
+    <div className="pb-20 px-3 pt-4 max-w-lg mx-auto space-y-3 animate-slide-up">
 
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-foreground">Finance Tracker</h1>
+      <div className="flex items-center justify-between mb-1">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight">Finance Tracker</h1>
+          <p className="text-[11px] text-muted-foreground mt-0.5">
+            {MONTH_NAMES[selectedMonth]} {selectedYear}
+          </p>
+        </div>
         <MonthSelector />
       </div>
-      <p className="text-xs text-muted-foreground -mt-2">
-        {MONTH_NAMES[selectedMonth]} {selectedYear}
-      </p>
 
-      {/* ── Stats Grid: Opening | Income | Expenses | Balance ── */}
-      <div className="grid grid-cols-2 gap-3">
-        {/* Opening */}
-       
-<div className="stat-card rounded-xl text-primary-foreground bg-info">
-              <div className="flex items-center gap-2 mb-1">
-            <TrendingUp className="h-4 w-4 opacity-80" />
-            <span className="text-xs opacity-90">Opening</span>
+      {/* ── Hero Balance Card ── */}
+      <div className="relative overflow-hidden rounded-2xl gradient-gold p-5 text-[#0f1310]">
+        <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent pointer-events-none" />
+        <div className="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-white/10 blur-2xl" />
+        <div className="absolute -left-4 -bottom-4 w-20 h-20 rounded-full bg-black/10 blur-2xl" />
+        <div className="relative">
+          <div className="flex items-center gap-1.5 mb-1">
+            <Landmark className="h-3.5 w-3.5 opacity-70" />
+            <span className="text-[11px] font-semibold uppercase tracking-widest opacity-70">
+              Closing Balance
+            </span>
           </div>
-          <p className="text-lg font-bold">{fmt(openingBalance)}</p>
+          <p className="text-3xl font-bold tracking-tight">
+            {totals.closing >= 0 ? '' : '-'}{fmt(totals.closing)}
+          </p>
+          <div className="flex items-center gap-3 mt-3 pt-3 border-t border-black/15">
+            <span className="text-[11px] opacity-70">Opening {fmt(openingBalance)}</span>
+            <span className="text-[11px] opacity-50">•</span>
+            <span className={cn('text-[11px] font-semibold', totals.savings >= 0 ? 'opacity-80' : 'text-red-800')}>
+              Net {totals.savings >= 0 ? '+' : '-'}{fmt(totals.savings)}
+            </span>
+          </div>
         </div>
+      </div>
 
+      {/* ── Stats Grid ── */}
+      <div className="grid grid-cols-2 gap-2.5">
         {/* Income */}
-        <div className="stat-card rounded-xl text-primary-foreground bg-success">
-          <div className="flex items-center gap-2 mb-1">
-            <TrendingUp className="h-4 w-4 opacity-80" />
-            <span className="text-xs opacity-90">Income</span>
+        <div className="surface p-4 rounded-2xl">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="w-7 h-7 rounded-lg bg-emerald-500/15 flex items-center justify-center">
+              <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+            </div>
+            <span className="text-[11px] font-medium text-muted-foreground">Income</span>
           </div>
-          <p className="text-lg font-bold">{fmt(totals.income)}</p>
+          <p className="text-lg font-bold text-emerald-400 tabular-nums">{fmt(totals.income)}</p>
         </div>
 
         {/* Expenses */}
-        <div className="stat-card rounded-xl text-primary-foreground gradient-danger">
-          <div className="flex items-center gap-2 mb-1">
-            <TrendingDown className="h-4 w-4 opacity-80" />
-            <span className="text-xs opacity-90">Expenses</span>
+        <div className="surface p-4 rounded-2xl">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="w-7 h-7 rounded-lg bg-rose-500/15 flex items-center justify-center">
+              <TrendingDown className="h-3.5 w-3.5 text-rose-400" />
+            </div>
+            <span className="text-[11px] font-medium text-muted-foreground">Expenses</span>
           </div>
-          <p className="text-lg font-bold">{fmt(totals.expense)}</p>
-        </div>
-
-        {/* Balance */}
-        <div className="stat-card rounded-xl text-primary-foreground gradient-primary">
-          <div className="flex items-center gap-2 mb-1">
-            <Wallet className="h-4 w-4 opacity-80" />
-            <span className="text-xs opacity-90">Balance</span>
-          </div>
-          <p className="text-lg font-bold">
-            {totals.closing >= 0 ? '' : '-'}{fmt(totals.closing)}
-          </p>
+          <p className="text-lg font-bold text-rose-400 tabular-nums">{fmt(totals.expense)}</p>
         </div>
       </div>
 

@@ -4,7 +4,7 @@
  * Layout mirrors the Excel sheet: months as columns, categories as rows.
  */
 
-import { useState, useMemo, useEffect, useCallback } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useFinance } from '@/contexts/FinanceContext';
 import { useAppData } from '@/hooks/useAppData';
 import { MONTH_NAMES, SummaryConfig, SummaryGroup } from '@/lib/types';
@@ -120,7 +120,13 @@ export default function SummaryPage() {
   const [year, setYear] = useState(new Date().getFullYear());
   const [showConfig, setShowConfig] = useState(false);
   const [openingVal, setOpeningVal] = useState('');
-  const [openingMonth, setOpeningMonth] = useState(config.openingMonth || 1);
+  const [openingMonth, setOpeningMonth] = useState(1);
+
+  // Load config from state — must come before any useEffect that reads it
+  const config: SummaryConfig = useMemo(
+    () => ({ ...defaultSummaryConfig(), ...(state.summaryConfig ?? {}) }),
+    [state.summaryConfig],
+  );
 
   useEffect(() => {
     setOpeningVal(config.openingBalance > 0 ? String(config.openingBalance) : '');
@@ -132,12 +138,6 @@ export default function SummaryPage() {
     setSummaryConfig({ ...config, openingBalance: v, openingMonth, openingYear: year });
     toast.success('Opening balance saved');
   };
-
-  // Load config from state
-  const config: SummaryConfig = useMemo(
-    () => ({ ...defaultSummaryConfig(), ...(state.summaryConfig ?? {}) }),
-    [state.summaryConfig],
-  );
 
   // Which months have data this year
   const activeMonths = useMemo(() => {

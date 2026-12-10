@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, ArrowLeftRight, TrendingUp,
-  PieChart, BarChart3, Settings, BarChart2,
+  PieChart, BarChart3, BarChart2, Menu,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -12,17 +12,19 @@ const navItems = [
   { to: '/budget',       icon: PieChart,        label: 'Expenses' },
   { to: '/reports',      icon: BarChart3,       label: 'Reports'  },
   { to: '/summary',      icon: BarChart2,       label: 'Summary'  },
-  { to: '/settings',     icon: Settings,        label: 'Settings' },
 ];
 
 interface BottomNavProps {
   onSearchOpen?: () => void;
+  onMenuOpen?: () => void;
 }
 
-export default function BottomNav({ onSearchOpen }: BottomNavProps) {
+export default function BottomNav({ onSearchOpen, onMenuOpen }: BottomNavProps) {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-background/90 backdrop-blur-lg border-t border-border/50">
-      <div className="flex items-center justify-around max-w-3xl mx-auto px-1 py-1 overflow-x-auto">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-white/[0.06]"
+      style={{ background: 'rgba(10,13,10,0.92)', backdropFilter: 'blur(20px) saturate(180%)' }}
+    >
+      <div className="flex items-center justify-around max-w-3xl mx-auto px-1 h-14">
         {navItems.map(({ to, icon: Icon, label }) => (
           <NavLink
             key={to}
@@ -30,23 +32,40 @@ export default function BottomNav({ onSearchOpen }: BottomNavProps) {
             end={to === '/'}
             className={({ isActive }) =>
               cn(
-                'flex flex-col items-center gap-0.5 px-1 py-1 rounded-xl transition-all min-w-0 shrink-0',
-                isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+                'flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl transition-all min-w-0 shrink-0 relative',
+                isActive ? 'text-[#C9A84C]' : 'text-white/35 hover:text-white/70',
               )
             }
           >
             {({ isActive }) => (
               <>
-                <div className={cn('h-6 w-6 rounded-lg flex items-center justify-center transition-all', isActive ? 'bg-primary/15' : '')}>
+                {isActive && (
+                  <span className="absolute -top-[1px] left-1/2 -translate-x-1/2 w-4 h-[2px] rounded-full bg-[#C9A84C]" />
+                )}
+                <div className={cn(
+                  'h-6 w-6 rounded-lg flex items-center justify-center transition-all',
+                  isActive ? 'bg-[#C9A84C]/15' : '',
+                )}>
                   <Icon className="h-3.5 w-3.5" />
                 </div>
-                <span className={cn('text-[9px] font-medium leading-none', isActive ? 'text-primary' : '')}>
+                <span className={cn('text-[9px] font-medium leading-none', isActive ? 'text-[#C9A84C]' : '')}>
                   {label}
                 </span>
               </>
             )}
           </NavLink>
         ))}
+
+        {/* Menu button */}
+        <button
+          onClick={onMenuOpen}
+          className="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-white/35 hover:text-white/70 transition-all"
+        >
+          <div className="h-6 w-6 rounded-lg flex items-center justify-center">
+            <Menu className="h-3.5 w-3.5" />
+          </div>
+          <span className="text-[9px] font-medium leading-none">More</span>
+        </button>
       </div>
     </nav>
   );

@@ -13,6 +13,7 @@ import { FinanceProvider, useFinance } from "@/contexts/FinanceContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { useEffect, useRef, useState } from "react";
 import BottomNav from "@/components/BottomNav";
+import Sidebar from "@/components/Sidebar";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import PWAUpdateToast from "@/components/PWAUpdateToast";
 import Dashboard from "./pages/Dashboard";
@@ -205,6 +206,7 @@ function LandscapeToggle() {
 function AppContent() {
   const { isLoading } = useFinance();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -224,6 +226,7 @@ function AppContent() {
       <SyncIndicator />
       <PullToRefresh />
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/transactions" element={<Transactions />} />
@@ -238,7 +241,7 @@ function AppContent() {
         <Route path="/analysis" element={<AnalysisPage />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      <BottomNav onSearchOpen={() => setSearchOpen(true)} />
+      <BottomNav onSearchOpen={() => setSearchOpen(true)} onMenuOpen={() => setSidebarOpen(true)} />
       <LandscapeToggle />
     </BrowserRouter>
   );
