@@ -11,7 +11,8 @@
 import { useState } from 'react';
 import { useFinance } from '@/contexts/FinanceContext';
 import { useAuth } from '@/contexts/AuthContext';
-import type { Account, IncomeSource, ExpenseSource, TransactionGroup } from '@/lib/types';
+import type { Account, IncomeSource, ExpenseSource, TransactionGroup, SummaryConfig } from '@/lib/types';
+import { MONTH_NAMES } from '@/lib/types';
 import { loadLocalState } from '@/lib/supabase-store';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -151,10 +152,20 @@ export default function SettingsPage() {
     setCustomAccounts,
     setCustomPersons,
     setTransactionGroups,
+    setSummaryConfig,
     migrateData,
     refreshFromCloud,
   } = useFinance();
   const { currentUser } = useAuth();
+
+  // Summary opening balance state
+  const summaryConfig: SummaryConfig = { openingBalance: 0, openingMonth: 1, ...(state.summaryConfig ?? {}) };
+  const [obMonth, setObMonth] = useState(summaryConfig.openingMonth ?? 1);
+  const [obVal, setObVal] = useState(String(summaryConfig.openingBalance ?? 0));
+  const saveOpeningBalance = async () => {
+    await setSummaryConfig({ ...summaryConfig, openingBalance: Number(obVal), openingMonth: obMonth });
+    toast.success('Opening balance saved');
+  };
 
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'done' | 'error'>('idle');
   const [syncMessage, setSyncMessage] = useState('');
@@ -635,6 +646,50 @@ export default function SettingsPage() {
               </Button>
             </>
           )}
+        </div>
+      </Section>
+
+      {/* ── SECTION 2.5: SUMMARY OPENING BALANCE ────────────────────── */}
+      <Section
+        title="Summary Opening Balance"
+        icon={<Wallet className="h-4 w-4 text-primary" />}
+      >
+        <div className="space-y-3 mt-2">
+          <p className="text-[11px] text-muted-foreground">
+            Sets the starting balance for the Monthly Summary page calculations.
+          </p>
+          <div className="flex gap-2 items-center flex-wrap">
+            <div className="flex flex-col gap-1">
+              <Label className="text-xs">Month</Label>
+              <select
+                className="bg-muted/30 border border-border/40 rounded-lg px-2 py-1.5 text-sm text-foreground"
+                value={obMonth}
+                onChange={e => setObMonth(Number(e.target.value))}
+              >
+                {MONTH_NAMES.map((m, i) => (
+                  <option key={i + 1} value={i + 1}>{m}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1 flex-1 min-w-[120px]">
+              <Label className="text-xs">Amount (₹)</Label>
+              <Input
+                type="number"
+                value={obVal}
+                onChange={e => setObVal(e.target.value)}
+                placeholder="0"
+                className="text-sm"
+              />
+            </div>
+          </div>
+          {summaryConfig.openingBalance > 0 && (
+            <p className="text-xs text-emerald-400">
+              Current: ₹{summaryConfig.openingBalance.toLocaleString('en-IN')} from {MONTH_NAMES[(summaryConfig.openingMonth ?? 1) - 1]}
+            </p>
+          )}
+          <Button onClick={saveOpeningBalance} className="w-full" size="sm">
+            Save Opening Balance
+          </Button>
         </div>
       </Section>
 

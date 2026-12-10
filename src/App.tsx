@@ -25,7 +25,6 @@ import SettingsPage from "./pages/SettingsPage";
 import PersonWisePage from "./pages/PersonWisePage";
 import NotFound from "./pages/NotFound";
 import LoginPage from "./pages/LoginPage";
-import BulkUploadPage from "./pages/BulkUploadPage";
 import LedgerPage from "./pages/LedgerPage";
 import AnalysisPage from "./pages/AnalysisPage";
 import SummaryPage from "./pages/SummaryPage";
@@ -273,7 +272,6 @@ function AppContent() {
         <Route path="/reports" element={<Reports />} />
         <Route path="/persons" element={<PersonWisePage />} />
         <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/bulk-upload" element={<BulkUploadPage />} />
         <Route path="/ledger" element={<LedgerPage />} />
         <Route path="/summary" element={<SummaryPage />} />
         <Route path="/plan" element={<PlanPage />} />

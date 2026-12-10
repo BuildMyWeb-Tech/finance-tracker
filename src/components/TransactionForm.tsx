@@ -224,7 +224,7 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
     transferTo: '' as string,
     accountId: '',
     transferToAccountId: '',
-    homeOrDebt: transactionGroups[0]?.id ?? 'home',
+    homeOrDebt: '',
   });
 
   const categories = getCategoriesFor(
@@ -283,7 +283,7 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
     });
 
     toast.success('Transaction added');
-    setForm({ date: today, person: '', type: 'expense', category: '', amount: '', expectedAmount: '', paymentMode: 'cash', notes: '', transferTo: '', accountId: '', transferToAccountId: '', homeOrDebt: transactionGroups[0]?.id ?? 'home' });
+    setForm({ date: today, person: '', type: 'expense', category: '', amount: '', expectedAmount: '', paymentMode: 'cash', notes: '', transferTo: '', accountId: '', transferToAccountId: '', homeOrDebt: '' });
     setTab('manual');
     setOpen(false);
     onSuccess?.();
@@ -342,6 +342,11 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
 
           {/* Group buttons — dynamic from Settings */}
           <div className="flex flex-wrap gap-2">
+            <Button key="none" size="sm"
+              variant={form.homeOrDebt === '' ? 'default' : 'outline'}
+              onClick={() => setForm(f => ({ ...f, homeOrDebt: '', category: '' }))}>
+              None
+            </Button>
             {transactionGroups.map(g => (
               <Button key={g.id} size="sm"
                 variant={form.homeOrDebt === g.id ? 'default' : 'outline'}

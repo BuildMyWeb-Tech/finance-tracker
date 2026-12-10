@@ -3,7 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, ArrowLeftRight, TrendingUp, PieChart, BarChart3,
-  Settings, BarChart2, BookOpen, Users, LogOut, X, Upload,
+  Settings, BarChart2, BookOpen, Users, LogOut, X,
   FileSpreadsheet, CalendarClock,
 } from 'lucide-react';
 
@@ -17,7 +17,6 @@ const navItems = [
   { to: '/summary',      icon: FileSpreadsheet, label: 'Summary'     },
   { to: '/persons',      icon: Users,           label: 'Person-wise' },
   { to: '/ledger',       icon: BookOpen,        label: 'Ledger'      },
-  { to: '/bulk-upload',  icon: Upload,          label: 'Bulk Upload' },
   { to: '/settings',     icon: Settings,        label: 'Settings'    },
 ];
 

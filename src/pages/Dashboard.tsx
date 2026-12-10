@@ -1,47 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useFinance } from '@/contexts/FinanceContext';
 import { useAppData } from '@/hooks/useAppData';
 import {
-  getTotalBalance, getMonthTransactions,
-  getAccountBalance, getGroupSummary, getOverspendCategories,
+  getTotalBalance, getAccountBalance, getGroupSummary,
 } from '@/lib/financial-store';
 import { MONTH_NAMES } from '@/lib/types';
 import MonthSelector from '@/components/MonthSelector';
-import TransactionForm from '@/components/TransactionForm';
 import { Progress } from '@/components/ui/progress';
-import {
-  TrendingUp, TrendingDown, Wallet,
-  AlertTriangle, AlertCircle, Landmark,
-  ChevronDown, ChevronUp,
-} from 'lucide-react';
+import { TrendingUp, TrendingDown, Landmark } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { detectFinancialIssues } from '@/lib/detectFinancialIssues';
-
-// ── Real balance diff (from Reports page localStorage) ───────────────────────
-const REAL_BAL_KEY = 'finance-real-balances';
-function loadRealBalances(): Record<string, number> {
-  try { return JSON.parse(localStorage.getItem(REAL_BAL_KEY) || '{}'); }
-  catch { return {}; }
-}
 
 export default function Dashboard() {
-  const { state, selectedYear, selectedMonth, missingMoneyLog, logMissingMoney } = useFinance();
+  const { state, selectedYear, selectedMonth } = useFinance();
   const { transactionGroups, accounts } = useAppData();
 
   const totals = getTotalBalance(
     state.transactions, selectedYear, selectedMonth,
     state.initialBalances, state.accountBalances,
   );
-  const expenseCats = (state.expenseSources ?? []).map(s => s.name);
-  const overspend = getOverspendCategories(state.transactions, state.budgets, selectedYear, selectedMonth, expenseCats);
-  const topOverspend = overspend
-    .filter(o => o.overspent)
-    .sort((a, b) => (b.actual - b.budget) - (a.actual - a.budget))
-    .slice(0, 5);
   const groupSummary = getGroupSummary(state.transactions, selectedYear, selectedMonth, transactionGroups);
-
-  const cashAccounts = accounts.filter(a => a.type === 'cash');
-  const bankAccounts = accounts.filter(a => a.type === 'bank');
 
   const getAccBal = (id: string) =>
     getAccountBalance(state.transactions, id, selectedYear, selectedMonth, state.accountBalances);
@@ -50,50 +27,11 @@ export default function Dashboard() {
     accounts.reduce((sum, acc) => sum + getAccBal(acc.id).opening, 0),
   [state.transactions, state.accountBalances, selectedYear, selectedMonth, accounts]);
 
-  const totalCashClosing = cashAccounts.reduce((s, a) => s + getAccBal(a.id).closing, 0);
-  const totalOnlineClosing = bankAccounts.reduce((s, a) => s + getAccBal(a.id).closing, 0);
-  const overallClosing = totalCashClosing + totalOnlineClosing;
-
-  // Missing money from account sum vs calculated closing
-  const missingAmount = Math.round(Math.abs(totals.closing - overallClosing));
-
-  // Missing money from Reports real-balance diff
-  const realBalances = useMemo(() => loadRealBalances(), []);
-  const reportsMissingMoney = useMemo(() => {
-    let total = 0;
-    for (const acc of accounts) {
-      const closing = getAccBal(acc.id).closing;
-      const real = realBalances[acc.id];
-      if (real !== undefined) {
-        total += real - closing; // positive = extra, negative = missing
-      }
-    }
-    return Math.round(total);
-  }, [state.transactions, state.accountBalances, selectedYear, selectedMonth, realBalances]);
-
-  useEffect(() => {
-    const today = new Date().toISOString().split('T')[0];
-    logMissingMoney(today, missingAmount);
-  }, [missingAmount, logMissingMoney]);
-
-  const missingLog = missingMoneyLog.filter(e => e.amount > 0);
   const savingsRate = totals.income > 0
     ? Math.round(((totals.income - totals.expense) / totals.income) * 100)
     : 0;
 
-  // Issues
-  const issues = useMemo(
-    () => detectFinancialIssues(state.transactions, state.accountBalances),
-    [state.transactions, state.accountBalances],
-  );
-  const [issuesOpen, setIssuesOpen] = useState(false);
-
   const fmt = (n: number) => `₹${Math.abs(n).toLocaleString('en-IN')}`;
-
-  const severityColor = (s: string) =>
-    s === 'error' ? 'text-destructive' : s === 'warning' ? 'text-warning' : 'text-muted-foreground';
-  const severityBg = (s: string) =>
-    s === 'error' ? 'bg-destructive/8' : s === 'warning' ? 'bg-warning/8' : 'bg-muted/30';
 
   return (
     <div className="pb-20 px-3 pt-4 max-w-lg mx-auto space-y-3 animate-slide-up">
@@ -194,138 +132,57 @@ export default function Dashboard() {
       })()}
 
       {/* Savings Rate */}
-      <div className="glass-card rounded-xl p-4">
-        <div className="flex items-center justify-between mb-2">
-          <p className="text-sm font-semibold text-foreground">Savings Rate</p>
-          <span className={cn(
-            'text-base font-bold',
-            savingsRate >= 20 ? 'text-success' : savingsRate >= 0 ? 'text-warning' : 'text-destructive',
+      <div className="surface p-4 rounded-2xl flex items-center gap-4">
+        <div className="shrink-0">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-0.5">Savings Rate</p>
+          <p className={cn(
+            'text-3xl font-bold tabular-nums',
+            savingsRate >= 20 ? 'text-emerald-400' : savingsRate >= 0 ? 'text-amber-400' : 'text-rose-400',
           )}>
             {savingsRate}%
-          </span>
+          </p>
         </div>
-        <Progress
-          value={Math.max(0, Math.min(savingsRate, 100))}
-          className={cn(
-            'h-2',
-            savingsRate >= 20 ? '[&>div]:bg-success' :
-            savingsRate >= 0  ? '[&>div]:bg-warning' : '[&>div]:bg-destructive',
-          )}
-        />
-        <div className="flex justify-between text-xs text-muted-foreground mt-1.5">
-          <span>Income {fmt(totals.income)}</span>
-          <span>Expense {fmt(totals.expense)}</span>
-          <span className={cn('font-semibold', totals.savings >= 0 ? 'text-success' : 'text-destructive')}>
-            Net {totals.savings >= 0 ? '+' : '-'}{fmt(totals.savings)}
-          </span>
+        <div className="flex-1">
+          <Progress
+            value={Math.max(0, Math.min(savingsRate, 100))}
+            className={cn(
+              'h-2.5 rounded-full',
+              savingsRate >= 20 ? '[&>div]:bg-emerald-400' :
+              savingsRate >= 0  ? '[&>div]:bg-amber-400' : '[&>div]:bg-rose-400',
+            )}
+          />
+          <p className="text-[10px] text-muted-foreground mt-1.5">
+            {savingsRate >= 20 ? 'Great savings!' : savingsRate >= 10 ? 'Doing okay' : 'Save more this month'}
+          </p>
         </div>
       </div>
 
       {/* Group breakdown */}
-      <div className="glass-card rounded-xl p-4">
-        <h2 className="text-sm font-semibold text-foreground mb-3">Monthly Breakdown</h2>
-        <div className={`grid gap-3 ${groupSummary.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+      <div className="surface rounded-2xl overflow-hidden">
+        <div className="px-4 pt-4 pb-3 border-b border-border/30">
+          <h2 className="text-sm font-semibold">Monthly Breakdown</h2>
+        </div>
+        <div className="p-3 space-y-2">
           {groupSummary.map(({ group: g, income, expense, balance }) => (
             <div key={g.id} className="rounded-xl bg-muted/20 p-3">
-              <div className="flex items-center gap-1.5 mb-2">
-                <span className="text-sm">{g.emoji}</span>
-                <span className="text-xs font-semibold">{g.label}</span>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-base">{g.emoji}</span>
+                  <span className="text-xs font-semibold">{g.label}</span>
+                </div>
+                <span className={cn('text-sm font-bold', balance >= 0 ? 'text-emerald-400' : 'text-rose-400')}>
+                  {balance >= 0 ? '+' : '-'}{fmt(balance)}
+                </span>
               </div>
-              <div className="space-y-1 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Income</span>
-                  <span className="text-success font-medium">+{fmt(income)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Expense</span>
-                  <span className="text-destructive font-medium">-{fmt(expense)}</span>
-                </div>
-                <div className="flex justify-between border-t border-border/30 pt-1 font-bold">
-                  <span>Balance</span>
-                  <span className={balance >= 0 ? 'text-success' : 'text-destructive'}>
-                    {balance >= 0 ? '+' : '-'}{fmt(balance)}
-                  </span>
-                </div>
+              <div className="flex gap-3 text-xs">
+                <span className="text-muted-foreground">In <span className="text-emerald-400 font-medium">{fmt(income)}</span></span>
+                <span className="text-muted-foreground">Out <span className="text-rose-400 font-medium">{fmt(expense)}</span></span>
               </div>
             </div>
           ))}
         </div>
-        <div className="mt-3 pt-3 border-t border-border/40 grid grid-cols-3 gap-2 text-xs text-center">
-          <div>
-            <p className="text-muted-foreground mb-0.5">Total Income</p>
-            <p className="font-bold text-success">{fmt(groupSummary.reduce((s, g) => s + g.income, 0))}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground mb-0.5">Total Expense</p>
-            <p className="font-bold text-destructive">{fmt(groupSummary.reduce((s, g) => s + g.expense, 0))}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground mb-0.5">Net</p>
-            <p className={cn('font-bold', totals.savings >= 0 ? 'text-success' : 'text-destructive')}>
-              {totals.savings >= 0 ? '+' : '-'}{fmt(totals.savings)}
-            </p>
-          </div>
-        </div>
       </div>
 
-      {/* ── Missing Money (account reconciliation) ── */}
-      <div className={cn('glass-card rounded-xl p-4', missingAmount > 0 ? 'border border-destructive/30' : '')}>
-        <div className="flex items-center justify-between mb-1">
-          <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            {missingAmount > 0 && <AlertCircle className="h-4 w-4 text-destructive" />}
-            Missing Money
-          </h2>
-          <span className={cn('text-lg font-bold', missingAmount > 0 ? 'text-destructive' : 'text-success')}>
-            {missingAmount > 0 ? `-${fmt(missingAmount)}` : '✓ ₹0'}
-          </span>
-        </div>
-        {missingAmount > 0 && (
-          <p className="text-xs text-muted-foreground mb-2">
-            Calculated: {fmt(totals.closing)} · Accounts: {fmt(overallClosing)}
-          </p>
-        )}
-
-        {/* Reports real-balance missing money */}
-        {reportsMissingMoney !== 0 && (
-          <div className={cn(
-            'mt-2 rounded-lg px-3 py-2 text-xs flex justify-between items-center',
-            reportsMissingMoney < 0 ? 'bg-destructive/10' : 'bg-warning/10',
-          )}>
-            <span className="text-muted-foreground">Real Balance Difference</span>
-            <span className={cn('font-bold', reportsMissingMoney < 0 ? 'text-destructive' : 'text-warning')}>
-              {reportsMissingMoney > 0 ? '+' : ''}{fmt(reportsMissingMoney)}
-              {reportsMissingMoney < 0 ? ' missing' : ' extra'}
-            </span>
-          </div>
-        )}
-
-        {missingLog.length > 0 && (
-          <div className="mt-2 pt-2 border-t border-border/40">
-            <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">History</p>
-            <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-              {missingLog.map((entry, i) => {
-                const prev = i > 0 ? missingLog[i - 1].amount : null;
-                const diff = prev !== null ? entry.amount - prev : null;
-                return (
-                  <div key={entry.date} className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">
-                      {new Date(entry.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      {diff !== null && diff !== 0 && (
-                        <span className={cn('text-[10px]', diff > 0 ? 'text-destructive' : 'text-success')}>
-                          {diff > 0 ? `▲${fmt(diff)}` : `▼${fmt(Math.abs(diff))}`}
-                        </span>
-                      )}
-                      <span className="font-semibold text-destructive">{fmt(entry.amount)}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
 
       {/* ── Issues Panel ── */}
       {/* {issues.length > 0 && (

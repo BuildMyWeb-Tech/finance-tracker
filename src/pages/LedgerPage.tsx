@@ -360,9 +360,9 @@ export default function LedgerPage() {
   if (!loaded) return null;
 
   return (
-    <div className="pb-24 pt-4 px-3 max-w-full animate-slide-up">
+    <div className="pb-24 pt-4 px-0 sm:px-3 max-w-full animate-slide-up">
       {/* Header */}
-      <div className="flex items-center justify-between mb-3 max-w-lg mx-auto">
+      <div className="flex items-center justify-between mb-3 max-w-lg mx-auto px-3 sm:px-0">
         <div className="flex items-center gap-2">
           <button onClick={() => setYear(y => y - 1)} className="p-1 rounded-lg hover:bg-muted/40">
             <ChevronLeft className="h-4 w-4" />
@@ -392,7 +392,7 @@ export default function LedgerPage() {
       </div>
 
       {/* Opening Balance Quick-set */}
-      <div className="max-w-lg mx-auto mb-3 flex items-center gap-2 flex-wrap">
+      <div className="max-w-lg mx-auto mb-3 flex items-center gap-2 flex-wrap px-3 sm:px-0">
         <span className="text-xs text-muted-foreground shrink-0">Opening Balance:</span>
         <select
           className="bg-muted/30 border border-border/40 rounded-lg px-2 py-1 text-xs text-foreground"
@@ -467,8 +467,8 @@ export default function LedgerPage() {
           }}
         />
       ) : (
-        <div ref={tableRef} className="overflow-x-auto rounded-xl border border-border/40 bg-card shadow-sm">
-          <table className="w-full border-collapse text-xs min-w-max">
+        <div ref={tableRef} className="overflow-x-auto w-full rounded-none sm:rounded-xl border-y sm:border border-border/40 bg-card shadow-sm">
+          <table className="border-collapse text-xs min-w-max w-full">
             {/* Month header */}
             <thead>
               <tr className="bg-muted/30">

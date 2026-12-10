@@ -231,34 +231,6 @@ export default function SummaryPage() {
         </Button>
       </div>
 
-      {/* Opening Balance Quick-set */}
-      <div className="max-w-2xl mx-auto mb-3 flex items-center gap-2 flex-wrap glass-card rounded-xl px-3 py-2">
-        <Wallet className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-        <span className="text-xs text-muted-foreground shrink-0">Opening Balance for</span>
-        <select
-          className="bg-muted/30 border border-border/40 rounded-lg px-2 py-1 text-xs text-foreground"
-          value={openingMonth}
-          onChange={e => setOpeningMonth(Number(e.target.value))}
-        >
-          {MONTH_NAMES.map((m, i) => (
-            <option key={i + 1} value={i + 1}>{m}</option>
-          ))}
-        </select>
-        <Input
-          type="number"
-          value={openingVal}
-          onChange={e => setOpeningVal(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && saveOpening()}
-          placeholder="₹ amount"
-          className="w-32 h-7 text-xs"
-        />
-        <Button size="sm" className="h-7 px-3 text-xs" onClick={saveOpening}>Set</Button>
-        {config.openingBalance > 0 && (
-          <span className="text-[10px] text-success ml-auto">
-            ✓ ₹{config.openingBalance.toLocaleString('en-IN')} from {MONTH_NAMES[config.openingMonth - 1]}
-          </span>
-        )}
-      </div>
 
       {/* Config Panel */}
       {showConfig && (

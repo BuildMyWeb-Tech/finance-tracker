@@ -16,7 +16,8 @@ import {
   AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Trash2, Search, Pencil, Copy, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Trash2, Search, Pencil, Copy, ChevronLeft, ChevronRight, X, SlidersHorizontal, TrendingUp, TrendingDown } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -306,7 +307,9 @@ export default function Transactions() {
   const [filterAccount, setFilterAccount]   = useState('all');
   const [filterDate, setFilterDate]         = useState('');
   const [page, setPage]                     = useState(1);
+  const [filtersOpen, setFiltersOpen]       = useState(false);
   const [editTarget, setEditTarget]         = useState<Transaction | null>(null);
+  const navigate = useNavigate();
   const [copyTarget, setCopyTarget]         = useState<Transaction | null>(null);
   const [deleteTarget, setDeleteTarget]     = useState<Transaction | null>(null);
 
@@ -394,94 +397,134 @@ export default function Transactions() {
   const fmt = (n: number) => `₹${Math.abs(n).toLocaleString('en-IN')}`;
 
   return (
-    <div className="pb-20 px-4 pt-4 max-w-lg mx-auto space-y-4 animate-slide-up">
+    <div className="pb-20 px-3 pt-4 max-w-lg mx-auto space-y-3 animate-slide-up">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-foreground">Transactions</h1>
+        <h1 className="text-lg font-bold tracking-tight">Transactions</h1>
         <MonthSelector />
       </div>
-      {/* <DataControls /> */}
 
-      {/* Summary */}
-      <div className="grid grid-cols-4 gap-2">
-        <div className="glass-card rounded-xl p-2.5 text-center">
-          <p className="text-[10px] text-muted-foreground mb-0.5">Income</p>
-          <p className="text-xs font-bold text-success truncate">{fmt(totalIncome)}</p>
-        </div>
-        <div className="glass-card rounded-xl p-2.5 text-center">
-          <p className="text-[10px] text-muted-foreground mb-0.5">Expense</p>
-          <p className="text-xs font-bold text-destructive truncate">{fmt(totalExpense)}</p>
-        </div>
-        <div className="glass-card rounded-xl p-2.5 text-center">
-          <p className="text-[10px] text-muted-foreground mb-0.5">Net</p>
-          <p className={cn('text-xs font-bold truncate', balance >= 0 ? 'text-success' : 'text-destructive')}>
-            {balance >= 0 ? '+' : '-'}{fmt(balance)}
-          </p>
-        </div>
-        <div className="glass-card rounded-xl p-2.5 text-center">
-          <p className="text-[10px] text-muted-foreground mb-0.5">Count</p>
-          <p className="text-xs font-bold text-foreground">{allTxns.length}</p>
+      {/* Summary — Income/Expense cards link to their pages */}
+      <div className="grid grid-cols-3 gap-2">
+        <button
+          onClick={() => navigate('/income')}
+          className="surface p-3 rounded-2xl text-left hover:bg-muted/30 transition-all active:scale-95"
+        >
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <TrendingUp className="h-3 w-3 text-emerald-400" />
+            <span className="text-[10px] text-muted-foreground">Income</span>
+          </div>
+          <p className="text-sm font-bold text-emerald-400 tabular-nums truncate">{fmt(totalIncome)}</p>
+        </button>
+        <button
+          onClick={() => navigate('/budget')}
+          className="surface p-3 rounded-2xl text-left hover:bg-muted/30 transition-all active:scale-95"
+        >
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <TrendingDown className="h-3 w-3 text-rose-400" />
+            <span className="text-[10px] text-muted-foreground">Expenses</span>
+          </div>
+          <p className="text-sm font-bold text-rose-400 tabular-nums truncate">{fmt(totalExpense)}</p>
+        </button>
+        <div className="surface p-3 rounded-2xl">
+          <p className="text-[10px] text-muted-foreground mb-1.5">Count</p>
+          <p className="text-sm font-bold tabular-nums">{allTxns.length}</p>
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="space-y-2">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search by name, category, person, amount…" value={search}
-            onChange={e => { setSearch(e.target.value); resetPage(); }} className="pl-9" />
+      {/* Search + Filter toggle */}
+      <div className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            placeholder="Search transactions…"
+            value={search}
+            onChange={e => { setSearch(e.target.value); resetPage(); }}
+            className="pl-9 h-9 text-sm"
+          />
         </div>
-
-        {/* Row 1: Person + Type */}
-        <div className="flex gap-2">
-          <Select value={filterPerson} onValueChange={v => { setFilterPerson(v); setFilterAccount('all'); resetPage(); }}>
-            <SelectTrigger className="flex-1"><SelectValue placeholder="Person" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Persons</SelectItem>
-              {persons.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Select value={filterType} onValueChange={v => { setFilterType(v); resetPage(); }}>
-            <SelectTrigger className="flex-1"><SelectValue placeholder="Type" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
-              <SelectItem value="income">Income</SelectItem>
-              <SelectItem value="expense">Expense</SelectItem>
-              <SelectItem value="transfer">Transfer</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Row 2: Category */}
-        <Select value={filterCategory} onValueChange={v => { setFilterCategory(v); resetPage(); }}>
-          <SelectTrigger className="w-full"><SelectValue placeholder="All Categories" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            {categoryOptions.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-          </SelectContent>
-        </Select>
-
-        {/* Row 3: Account (scoped to selected person) */}
-        <Select value={filterAccount} onValueChange={v => { setFilterAccount(v); resetPage(); }}>
-          <SelectTrigger className="w-full"><SelectValue placeholder="All Accounts" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Accounts</SelectItem>
-            {accountOptions.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
-
-        {/* Row 3: Date + Clear */}
-        <div className="flex gap-2 items-center">
-          <Input type="date" value={filterDate}
-            onChange={e => { setFilterDate(e.target.value); resetPage(); }}
-            className="flex-1 text-sm" />
-          {hasActiveFilters && (
-            <Button size="sm" variant="outline" onClick={clearAllFilters}
-              className="shrink-0 text-xs flex items-center gap-1 text-muted-foreground border-border/60">
-              <X className="h-3 w-3" /> Clear All
-            </Button>
+        <button
+          onClick={() => setFiltersOpen(o => !o)}
+          className={cn(
+            'h-9 w-9 rounded-xl flex items-center justify-center transition-all shrink-0 border',
+            filtersOpen || hasActiveFilters
+              ? 'bg-[#C9A84C]/15 border-[#C9A84C]/40 text-[#C9A84C]'
+              : 'bg-muted/30 border-border/40 text-muted-foreground hover:text-foreground',
           )}
-        </div>
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          {hasActiveFilters && (
+            <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#C9A84C]" />
+          )}
+        </button>
       </div>
+
+      {/* Quick type filter chips */}
+      <div className="flex gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+        {[
+          { v: 'all', label: 'All' },
+          { v: 'income', label: 'Income' },
+          { v: 'expense', label: 'Expense' },
+          { v: 'transfer', label: 'Transfer' },
+        ].map(({ v, label }) => (
+          <button
+            key={v}
+            onClick={() => { setFilterType(v); resetPage(); }}
+            className={cn(
+              'shrink-0 px-3 py-1 rounded-full text-xs font-medium transition-all border',
+              filterType === v
+                ? 'bg-[#C9A84C]/15 border-[#C9A84C]/40 text-[#C9A84C]'
+                : 'bg-muted/20 border-border/30 text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {label}
+          </button>
+        ))}
+        {hasActiveFilters && (
+          <button
+            onClick={clearAllFilters}
+            className="shrink-0 px-3 py-1 rounded-full text-xs font-medium border border-rose-500/30 bg-rose-500/10 text-rose-400"
+          >
+            Clear
+          </button>
+        )}
+      </div>
+
+      {/* Expanded filter panel */}
+      {filtersOpen && (
+        <div className="surface rounded-2xl p-3 space-y-2 animate-fade-in">
+          <div className="flex gap-2">
+            <Select value={filterPerson} onValueChange={v => { setFilterPerson(v); setFilterAccount('all'); resetPage(); }}>
+              <SelectTrigger className="flex-1 h-8 text-xs"><SelectValue placeholder="Person" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Persons</SelectItem>
+                {persons.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Select value={filterCategory} onValueChange={v => { setFilterCategory(v); resetPage(); }}>
+              <SelectTrigger className="flex-1 h-8 text-xs"><SelectValue placeholder="Category" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {categoryOptions.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex gap-2">
+            <Select value={filterAccount} onValueChange={v => { setFilterAccount(v); resetPage(); }}>
+              <SelectTrigger className="flex-1 h-8 text-xs"><SelectValue placeholder="Account" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Accounts</SelectItem>
+                {accountOptions.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Input
+              type="date"
+              value={filterDate}
+              onChange={e => { setFilterDate(e.target.value); resetPage(); }}
+              className="flex-1 h-8 text-xs"
+            />
+          </div>
+        </div>
+      )}
 
       {/* Grouped Transaction List with daily summaries */}
       <div className="space-y-4">
