@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useFinance } from '@/contexts/FinanceContext';
 import { useAppData } from '@/hooks/useAppData';
 import {
-  getTotalBalance, getAccountBalance, getGroupSummary,
+  getTotalBalance, getAccountBalance, getGroupSummary, getOverspendCategories,
 } from '@/lib/financial-store';
 import { MONTH_NAMES } from '@/lib/types';
 import MonthSelector from '@/components/MonthSelector';
@@ -19,6 +19,12 @@ export default function Dashboard() {
     state.initialBalances, state.accountBalances,
   );
   const groupSummary = getGroupSummary(state.transactions, selectedYear, selectedMonth, transactionGroups);
+
+  const expenseCats = (state.expenseSources ?? []).map(s => s.name);
+  const topOverspend = getOverspendCategories(state.transactions, state.budgets, selectedYear, selectedMonth, expenseCats)
+    .filter(o => o.overspent)
+    .sort((a, b) => (b.actual - b.budget) - (a.actual - a.budget))
+    .slice(0, 5);
 
   const getAccBal = (id: string) =>
     getAccountBalance(state.transactions, id, selectedYear, selectedMonth, state.accountBalances);
