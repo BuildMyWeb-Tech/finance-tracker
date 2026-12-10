@@ -209,7 +209,6 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
   const { addTransaction } = useFinance();
   const { persons, getCategoriesFor, getAccountsForPerson, accounts, transactionGroups } = useAppData();
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<FormTab>('manual');
   const today = new Date().toISOString().split('T')[0];
 
   const [form, setForm] = useState({
@@ -230,7 +229,7 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
   const categories = getCategoriesFor(
     form.type as 'income' | 'expense' | 'transfer',
     form.homeOrDebt,
-  );
+  ).slice().sort((a, b) => a.localeCompare(b));
   const personAccounts = form.person ? getAccountsForPerson(form.person) : [];
   const transferToPersons = persons;
   const transferToAccounts = form.transferTo
@@ -294,7 +293,7 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
   const setDialogOpen = (v: boolean) => {
     if (isControlled) onExternalOpenChange?.(v);
     else setOpen(v);
-    if (!v) setTab('manual');
+  
   };
 
   return (
@@ -311,27 +310,7 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
           <DialogTitle>Add Transaction</DialogTitle>
         </DialogHeader>
 
-        {/* Tab switcher */}
-        <div className="grid grid-cols-2 gap-1 bg-muted/50 rounded-lg p-1">
-          {(['manual', 'image'] as FormTab[]).map(t => (
-            <button key={t} onClick={() => setTab(t)}
-              className={cn('flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-all',
-                tab === t ? 'bg-background shadow text-foreground' : 'text-muted-foreground hover:text-foreground')}>
-              {t === 'manual' ? <><Plus className="h-3.5 w-3.5" /> Manual Entry</> : <><Camera className="h-3.5 w-3.5" /> Scan Bill <span className="text-[9px] bg-primary/15 text-primary px-1 py-0.5 rounded-full font-semibold">AI</span></>}
-            </button>
-          ))}
-        </div>
-
         <div className="space-y-3">
-          {tab === 'image' && <ImageUploadPanel onParsed={handleParsedBill} />}
-          {tab === 'image' && (
-            <div className="flex items-center gap-2">
-              <div className="flex-1 border-t border-border/40" />
-              <span className="text-[10px] text-muted-foreground font-medium">Review & Edit Fields</span>
-              <div className="flex-1 border-t border-border/40" />
-            </div>
-          )}
-
           {/* Type */}
           <div className="grid grid-cols-3 gap-2">
             {(['expense', 'income', 'transfer'] as TransactionType[]).map(t => (
@@ -340,62 +319,57 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
             ))}
           </div>
 
-          {/* Group buttons — dynamic from Settings */}
-          <div className="flex flex-wrap gap-2">
-            <Button key="none" size="sm"
-              variant={form.homeOrDebt === '' ? 'default' : 'outline'}
-              onClick={() => setForm(f => ({ ...f, homeOrDebt: '', category: '' }))}>
-              None
-            </Button>
-            {transactionGroups.map(g => (
-              <Button key={g.id} size="sm"
-                variant={form.homeOrDebt === g.id ? 'default' : 'outline'}
-                onClick={() => setForm(f => ({ ...f, homeOrDebt: g.id, category: '' }))}>
-                {g.emoji} {g.label}
+          {/* Group buttons — only show when > 1 group */}
+          {transactionGroups.length > 1 && (
+            <div className="flex flex-wrap gap-2">
+              <Button key="none" size="sm"
+                variant={form.homeOrDebt === '' ? 'default' : 'outline'}
+                onClick={() => setForm(f => ({ ...f, homeOrDebt: '', category: '' }))}>
+                None
               </Button>
-            ))}
-          </div>
+              {transactionGroups.map(g => (
+                <Button key={g.id} size="sm"
+                  variant={form.homeOrDebt === g.id ? 'default' : 'outline'}
+                  onClick={() => setForm(f => ({ ...f, homeOrDebt: g.id, category: '' }))}>
+                  {g.emoji} {g.label}
+                </Button>
+              ))}
+            </div>
+          )}
 
+          {/* Row: Person (col 1) + Payment Mode (col 2) */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Date</Label>
-              <Input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} />
+              <Label className="mb-1.5 block">Person</Label>
+              {persons.length <= 4 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {persons.map(p => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setForm(f => ({ ...f, person: p, accountId: '', transferTo: '', transferToAccountId: '' }))}
+                      className={cn(
+                        'px-2.5 py-1 rounded-full text-xs font-medium border transition-all',
+                        form.person === p
+                          ? 'bg-primary text-primary-foreground border-primary'
+                          : 'bg-muted/30 text-muted-foreground border-border hover:border-primary/50',
+                      )}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <Select value={form.person} onValueChange={v => setForm(f => ({ ...f, person: v, accountId: '', transferTo: '', transferToAccountId: '' }))}>
+                  <SelectTrigger><SelectValue placeholder="Select person" /></SelectTrigger>
+                  <SelectContent>{persons.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                </Select>
+              )}
             </div>
             <div>
-              <Label>Amount (₹)</Label>
-              <Input type="number" placeholder="0" value={form.amount}
-                onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
-                className={tab === 'image' && form.amount ? 'border-success/50 bg-success/5' : ''} />
+              <Label className="mb-1.5 block">Payment Mode</Label>
+              <PaymentModeRadio value={form.paymentMode} onChange={v => setForm(f => ({ ...f, paymentMode: v }))} />
             </div>
-          </div>
-
-          {/* Person — radio if ≤3, dropdown if >3 */}
-          <div>
-            <Label>Person</Label>
-            {persons.length <= 3 ? (
-              <div className="flex flex-wrap gap-2 mt-1.5">
-                {persons.map(p => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setForm(f => ({ ...f, person: p, accountId: '', transferTo: '', transferToAccountId: '' }))}
-                    className={cn(
-                      'px-3 py-1.5 rounded-full text-xs font-medium border transition-all',
-                      form.person === p
-                        ? 'bg-primary text-primary-foreground border-primary'
-                        : 'bg-muted/30 text-muted-foreground border-border hover:border-primary/50',
-                    )}
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <Select value={form.person} onValueChange={v => setForm(f => ({ ...f, person: v, accountId: '', transferTo: '', transferToAccountId: '' }))}>
-                <SelectTrigger><SelectValue placeholder="Select person" /></SelectTrigger>
-                <SelectContent>{persons.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
-              </Select>
-            )}
           </div>
 
           {/* From Account — radio if ≤3, dropdown if >3 */}
@@ -491,41 +465,18 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
             </>
           ) : (
             <div>
-              <Label className="flex items-center gap-1.5">
-                Category
-                {tab === 'image' && form.category && (
-                  <span className="text-[9px] bg-success/15 text-success px-1 py-0.5 rounded-full font-semibold flex items-center gap-0.5">
-                    <Sparkles className="h-2 w-2" /> AI
-                  </span>
-                )}
-              </Label>
+              <Label>Category</Label>
               <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
-                <SelectTrigger className={tab === 'image' && form.category ? 'border-success/50 bg-success/5' : ''}>
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
                 <SelectContent>{categories.length === 0 ? <SelectItem value='__none__' disabled>Add categories in Settings</SelectItem> : categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
               </Select>
             </div>
           )}
 
-          {/* Payment Mode — radio buttons in a row */}
           <div>
-            <Label className="block mb-2">Payment Mode</Label>
-            <PaymentModeRadio value={form.paymentMode} onChange={v => setForm(f => ({ ...f, paymentMode: v }))} />
-          </div>
-
-          <div>
-            <Label className="flex items-center gap-1.5">
-              Notes
-              {tab === 'image' && form.notes && (
-                <span className="text-[9px] bg-success/15 text-success px-1 py-0.5 rounded-full font-semibold flex items-center gap-0.5">
-                  <Sparkles className="h-2 w-2" /> AI
-                </span>
-              )}
-            </Label>
+            <Label>Notes</Label>
             <Input placeholder="Optional" value={form.notes}
-              onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
-              className={tab === 'image' && form.notes ? 'border-success/50 bg-success/5' : ''} />
+              onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
           </div>
 
           <Button onClick={handleSubmit} className="w-full gradient-primary text-primary-foreground">

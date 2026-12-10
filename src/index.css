@@ -234,3 +234,14 @@
 
 /* ── Dark mode body ── */
 .dark body { background: #0a0d0a; }
+
+/* ── Desktop layout: remove bottom nav padding, expand content ── */
+@media (min-width: 1024px) {
+  .pb-20, .pb-24 { padding-bottom: 1.5rem !important; }
+  /* Wider max-width on desktop pages */
+  .max-w-lg { max-width: 48rem !important; }
+}
+
+/* ── Hide scrollbar on chip rows ── */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

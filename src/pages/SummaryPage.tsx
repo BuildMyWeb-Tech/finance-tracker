@@ -183,7 +183,7 @@ export default function SummaryPage() {
 
   // Per-group totals
   const groupMonthTotals = useMemo(() => {
-    return config.groups.map(g => {
+    return (config.groups ?? []).map(g => {
       const vals = activeMonths.map(m =>
         state.transactions
           .filter(t =>
@@ -309,7 +309,7 @@ export default function SummaryPage() {
             </tr>
 
             {/* ── EXPENSE BY PERSON ── */}
-            {config.groups.length > 0 && (
+            {(config.groups ?? []).length > 0 && (
               <>
                 <SectionHeaderRow label="Expense by Person" colSpan={colCount} />
 
@@ -339,10 +339,10 @@ export default function SummaryPage() {
                 ))}
 
                 {/* Total row */}
-                {config.groups.some(g => g.includeInTotal) && (
+                {(config.groups ?? []).some(g => g.includeInTotal) && (
                   <tr className="border-t-2 border-border/50 bg-yellow-500/5">
                     <LabelCell className="font-bold text-foreground">
-                      Total {config.groups.filter(g => g.includeInTotal).map(g => g.name).join(' + ')}
+                      Total {(config.groups ?? []).filter(g => g.includeInTotal).map(g => g.name).join(' + ')}
                     </LabelCell>
                     {totalRowVals.map((v, i) => (
                       <td key={activeMonths[i]} className="px-3 py-2 text-right text-xs font-bold tabular-nums text-foreground">
@@ -356,7 +356,7 @@ export default function SummaryPage() {
               </>
             )}
 
-            {config.groups.length === 0 && (
+            {(config.groups ?? []).length === 0 && (
               <tr>
                 <td colSpan={colCount} className="px-4 py-6 text-center text-sm text-muted-foreground">
                   No groups configured. Tap <strong>Configure</strong> to add expense groups.
@@ -381,7 +381,7 @@ function ConfigPanel({
   year: number;
   onClose: () => void;
 }) {
-  const [groups, setGroups] = useState<SummaryGroup[]>(() => config.groups);
+  const [groups, setGroups] = useState<SummaryGroup[]>(() => config.groups ?? []);
   const [newGroupName, setNewGroupName] = useState('');
   const [openingVal, setOpeningVal] = useState(String(config.openingBalance));
   const [openingMonth, setOpeningMonth] = useState(config.openingMonth);

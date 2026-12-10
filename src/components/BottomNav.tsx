@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, ArrowLeftRight, TrendingUp,
-  PieChart, BarChart3, BarChart2, Menu,
+  PieChart, BarChart3, Settings, Menu,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -11,7 +11,7 @@ const navItems = [
   { to: '/income',       icon: TrendingUp,      label: 'Income'   },
   { to: '/budget',       icon: PieChart,        label: 'Expenses' },
   { to: '/reports',      icon: BarChart3,       label: 'Reports'  },
-  { to: '/summary',      icon: BarChart2,       label: 'Summary'  },
+  { to: '/settings',     icon: Settings,        label: 'Settings' },
 ];
 
 interface BottomNavProps {
@@ -21,7 +21,7 @@ interface BottomNavProps {
 
 export default function BottomNav({ onSearchOpen, onMenuOpen }: BottomNavProps) {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-white/[0.06]"
+    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-white/[0.06] lg:hidden"
       style={{ background: 'rgba(10,13,10,0.92)', backdropFilter: 'blur(20px) saturate(180%)' }}
     >
       <div className="flex items-center justify-around max-w-3xl mx-auto px-1 h-14">
