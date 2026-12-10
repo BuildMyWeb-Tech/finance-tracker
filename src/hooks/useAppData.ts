@@ -82,6 +82,8 @@ export function useAppData() {
   ): string[] => {
     if (type === 'transfer') return [];
     const map = type === 'income' ? incomeCategoriesByGroup : expenseCategoriesByGroup;
+    // When no group selected, return all categories across all groups
+    if (!groupId) return Object.values(map).flat();
     return map[groupId] ?? [];
   };
 
