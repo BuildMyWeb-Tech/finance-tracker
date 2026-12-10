@@ -4,7 +4,7 @@
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, NavLink, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -12,8 +12,15 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { FinanceProvider, useFinance } from "@/contexts/FinanceContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { useEffect, useRef, useState } from "react";
+import {
+  LayoutDashboard, ArrowLeftRight, TrendingUp, PieChart, BarChart3,
+  Settings, CalendarClock, FileSpreadsheet, Users, BookOpen, LogOut,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 import BottomNav from "@/components/BottomNav";
 import Sidebar from "@/components/Sidebar";
+import TransactionForm from "@/components/TransactionForm";
+import GlobalSearch from "@/components/GlobalSearch";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import PWAUpdateToast from "@/components/PWAUpdateToast";
 import Dashboard from "./pages/Dashboard";
@@ -29,15 +36,6 @@ import LedgerPage from "./pages/LedgerPage";
 import AnalysisPage from "./pages/AnalysisPage";
 import SummaryPage from "./pages/SummaryPage";
 import PlanPage from "./pages/PlanPage";
-import GlobalSearch from "./components/GlobalSearch";
-import TransactionForm from "./components/TransactionForm";
-import { NavLink } from "react-router-dom";
-import {
-  LayoutDashboard, ArrowLeftRight, TrendingUp, PieChart, BarChart3,
-  Settings, CalendarClock, FileSpreadsheet, Users, BookOpen, LogOut,
-} from "lucide-react";
-import { useAuth as useAuthInner } from "@/contexts/AuthContext";
-import { cn } from "@/lib/utils";
 
 const queryClient = new QueryClient();
 
@@ -225,7 +223,7 @@ const desktopNavItems = [
 ];
 
 function DesktopNav() {
-  const { logout, currentUser } = useAuthInner();
+  const { logout, currentUser } = useAuth();
   const [addOpen, setAddOpen] = useState(false);
   return (
     <aside className="hidden lg:flex flex-col w-56 shrink-0 h-screen sticky top-0 border-r border-white/[0.06]"
