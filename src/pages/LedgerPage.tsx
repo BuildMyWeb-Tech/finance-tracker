@@ -56,7 +56,7 @@ function defaultConfig(): LedgerConfig {
     showPersonBreakdown: true,
     personRows: [],
     openingBalance: 0,
-    openingMonth: 0,
+    openingMonth: 1,   // 1-indexed (1 = Jan)
     openingYear: new Date().getFullYear(),
   };
 }
@@ -113,8 +113,22 @@ export default function LedgerPage() {
   const { config, setConfig, loaded } = useLedgerConfig();
   const [year, setYear] = useState(new Date().getFullYear());
   const [showConfig, setShowConfig] = useState(false);
+  const [openingVal, setOpeningVal] = useState('');
+  const [openingMonth, setOpeningMonth] = useState(config.openingMonth || 1);
   const fileRef = useRef<HTMLInputElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
+
+  // Sync local opening state when config loads
+  useEffect(() => {
+    setOpeningVal(config.openingBalance > 0 ? String(config.openingBalance) : '');
+    setOpeningMonth(config.openingMonth || 1);
+  }, [config.openingBalance, config.openingMonth]);
+
+  const saveOpening = () => {
+    const v = Number(openingVal) || 0;
+    setConfig({ ...config, openingBalance: v, openingMonth, openingYear: year });
+    toast.success('Opening balance saved');
+  };
 
   // ── Derived: which months have any data ──────────────────────────────────
   const activeMonths = useMemo(() => {
@@ -155,22 +169,31 @@ export default function LedgerPage() {
     });
   }, [activeMonths, config, state.transactions, year]);
 
-  // Opening balances: first month = config.openingBalance (if year/month matches), else chain
+  // Opening balances: anchor at configured month, chain forward (and show 0 before it)
   const openingBalances = useMemo(() => {
     const map: Record<number, number> = {};
-    activeMonths.forEach((m, i) => {
-      if (i === 0) {
-        // Use configured opening if year+month match
-        if (config.openingYear === year && config.openingMonth === m) {
-          map[m] = config.openingBalance;
-        } else {
-          map[m] = 0;
-        }
-      } else {
+    const anchorMonth = config.openingYear === year ? config.openingMonth : null;
+    const anchorIdx = anchorMonth !== null ? activeMonths.indexOf(anchorMonth) : -1;
+
+    if (anchorIdx >= 0) {
+      // Set anchor month's opening balance
+      map[activeMonths[anchorIdx]] = config.openingBalance;
+      // Chain forward from anchor
+      for (let i = anchorIdx + 1; i < activeMonths.length; i++) {
         const prev = activeMonths[i - 1];
-        map[m] = map[prev] + monthSummary[i - 1].net;
+        map[activeMonths[i]] = map[prev] + monthSummary[i - 1].net;
       }
-    });
+      // Months before anchor: chain backward (anchor opening - previous nets)
+      for (let i = anchorIdx - 1; i >= 0; i--) {
+        const next = activeMonths[i + 1];
+        map[activeMonths[i]] = map[next] - monthSummary[i].net;
+      }
+    } else {
+      // No anchor configured — start from 0 at first month
+      activeMonths.forEach((m, i) => {
+        map[m] = i === 0 ? 0 : map[activeMonths[i - 1]] + monthSummary[i - 1].net;
+      });
+    }
     return map;
   }, [activeMonths, monthSummary, config, year]);
 
@@ -366,6 +389,36 @@ export default function LedgerPage() {
             <Settings2 className="h-3 w-3" /> Configure
           </Button>
         </div>
+      </div>
+
+      {/* Opening Balance Quick-set */}
+      <div className="max-w-lg mx-auto mb-3 flex items-center gap-2 flex-wrap">
+        <span className="text-xs text-muted-foreground shrink-0">Opening Balance:</span>
+        <select
+          className="bg-muted/30 border border-border/40 rounded-lg px-2 py-1 text-xs text-foreground"
+          value={openingMonth}
+          onChange={e => setOpeningMonth(Number(e.target.value))}
+        >
+          {MONTH_NAMES.map((m, i) => (
+            <option key={i + 1} value={i + 1}>{m}</option>
+          ))}
+        </select>
+        <Input
+          type="number"
+          value={openingVal}
+          onChange={e => setOpeningVal(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && saveOpening()}
+          placeholder="₹ amount"
+          className="w-32 h-7 text-xs"
+        />
+        <Button size="sm" className="h-7 px-2 text-xs" onClick={saveOpening}>
+          <Check className="h-3 w-3" />
+        </Button>
+        {config.openingBalance > 0 && (
+          <span className="text-[10px] text-muted-foreground">
+            ₹{config.openingBalance.toLocaleString('en-IN')} set for {MONTH_NAMES[config.openingMonth - 1]}
+          </span>
+        )}
       </div>
 
       {/* Config Panel */}
@@ -703,7 +756,7 @@ function ConfigPanel({
             value={openingMonth}
             onChange={e => setOpeningMonth(Number(e.target.value))}
           >
-            {MONTH_NAMES.map((m, i) => <option key={i} value={i}>{m}</option>)}
+            {MONTH_NAMES.map((m, i) => <option key={i + 1} value={i + 1}>{m}</option>)}
           </select>
           <Input
             type="number"

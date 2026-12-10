@@ -4,7 +4,7 @@
  * Layout mirrors the Excel sheet: months as columns, categories as rows.
  */
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useFinance } from '@/contexts/FinanceContext';
 import { useAppData } from '@/hooks/useAppData';
 import { MONTH_NAMES, SummaryConfig, SummaryGroup } from '@/lib/types';
@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
-  Settings2, Plus, Trash2, X, Check, ChevronLeft, ChevronRight,
+  Settings2, Plus, Trash2, X, Check, ChevronLeft, ChevronRight, Wallet,
 } from 'lucide-react';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -119,6 +119,19 @@ export default function SummaryPage() {
 
   const [year, setYear] = useState(new Date().getFullYear());
   const [showConfig, setShowConfig] = useState(false);
+  const [openingVal, setOpeningVal] = useState('');
+  const [openingMonth, setOpeningMonth] = useState(config.openingMonth || 1);
+
+  useEffect(() => {
+    setOpeningVal(config.openingBalance > 0 ? String(config.openingBalance) : '');
+    setOpeningMonth(config.openingMonth || 1);
+  }, [config.openingBalance, config.openingMonth]);
+
+  const saveOpening = () => {
+    const v = Number(openingVal) || 0;
+    setSummaryConfig({ ...config, openingBalance: v, openingMonth, openingYear: year });
+    toast.success('Opening balance saved');
+  };
 
   // Load config from state
   const config: SummaryConfig = useMemo(
@@ -144,20 +157,27 @@ export default function SummaryPage() {
     });
   }, [state.transactions, year, activeMonths]);
 
-  // Opening / closing balance chain
+  // Opening / closing balance chain — anchored at configured month
   const prevBalances = useMemo(() => {
     const map: Record<number, number> = {};
-    activeMonths.forEach((m, i) => {
-      if (i === 0) {
-        map[m] =
-          config.openingYear === year && config.openingMonth === m
-            ? config.openingBalance
-            : 0;
-      } else {
+    const anchorMonth = config.openingYear === year ? config.openingMonth : null;
+    const anchorIdx = anchorMonth !== null ? activeMonths.indexOf(anchorMonth) : -1;
+
+    if (anchorIdx >= 0) {
+      map[activeMonths[anchorIdx]] = config.openingBalance;
+      for (let i = anchorIdx + 1; i < activeMonths.length; i++) {
         const prev = activeMonths[i - 1];
-        map[m] = map[prev] + monthlyData[i - 1].net;
+        map[activeMonths[i]] = map[prev] + monthlyData[i - 1].net;
       }
-    });
+      for (let i = anchorIdx - 1; i >= 0; i--) {
+        const next = activeMonths[i + 1];
+        map[activeMonths[i]] = map[next] - monthlyData[i].net;
+      }
+    } else {
+      activeMonths.forEach((m, i) => {
+        map[m] = i === 0 ? 0 : map[activeMonths[i - 1]] + monthlyData[i - 1].net;
+      });
+    }
     return map;
   }, [activeMonths, monthlyData, config, year]);
 
@@ -209,6 +229,35 @@ export default function SummaryPage() {
         >
           <Settings2 className="h-3 w-3" /> Configure
         </Button>
+      </div>
+
+      {/* Opening Balance Quick-set */}
+      <div className="max-w-2xl mx-auto mb-3 flex items-center gap-2 flex-wrap glass-card rounded-xl px-3 py-2">
+        <Wallet className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+        <span className="text-xs text-muted-foreground shrink-0">Opening Balance for</span>
+        <select
+          className="bg-muted/30 border border-border/40 rounded-lg px-2 py-1 text-xs text-foreground"
+          value={openingMonth}
+          onChange={e => setOpeningMonth(Number(e.target.value))}
+        >
+          {MONTH_NAMES.map((m, i) => (
+            <option key={i + 1} value={i + 1}>{m}</option>
+          ))}
+        </select>
+        <Input
+          type="number"
+          value={openingVal}
+          onChange={e => setOpeningVal(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && saveOpening()}
+          placeholder="₹ amount"
+          className="w-32 h-7 text-xs"
+        />
+        <Button size="sm" className="h-7 px-3 text-xs" onClick={saveOpening}>Set</Button>
+        {config.openingBalance > 0 && (
+          <span className="text-[10px] text-success ml-auto">
+            ✓ ₹{config.openingBalance.toLocaleString('en-IN')} from {MONTH_NAMES[config.openingMonth - 1]}
+          </span>
+        )}
       </div>
 
       {/* Config Panel */}
