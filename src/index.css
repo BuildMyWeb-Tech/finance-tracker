@@ -239,7 +239,8 @@
 @media (min-width: 1024px) {
   .pb-20, .pb-24 { padding-bottom: 1.5rem !important; }
   /* Wider max-width on desktop pages */
-  .max-w-lg { max-width: 48rem !important; }
+  .max-w-lg { max-width: 64rem !important; }
+  .max-w-2xl { max-width: 72rem !important; }
 }
 
 /* ── Hide scrollbar on chip rows ── */

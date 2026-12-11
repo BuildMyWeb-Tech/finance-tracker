@@ -3,7 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, ArrowLeftRight, TrendingUp, PieChart, BarChart3,
-  Settings, BarChart2, BookOpen, Users, LogOut, X,
+  Settings, BarChart2, BookOpen, LogOut, X,
   FileSpreadsheet, CalendarClock,
 } from 'lucide-react';
 
@@ -15,7 +15,6 @@ const navItems = [
   { to: '/reports',      icon: BarChart3,       label: 'Reports'     },
   { to: '/plan',         icon: CalendarClock,   label: 'Plan'        },
   { to: '/summary',      icon: FileSpreadsheet, label: 'Summary'     },
-  { to: '/persons',      icon: Users,           label: 'Person-wise' },
   { to: '/ledger',       icon: BookOpen,        label: 'Ledger'      },
   { to: '/settings',     icon: Settings,        label: 'Settings'    },
 ];
@@ -104,7 +103,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         </nav>
 
         {/* Footer — logout */}
-        <div className="p-3 border-t border-white/[0.06]">
+        <div className="p-3 pb-safe border-t border-white/[0.06]" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
           <button
             onClick={handleLogout}
             className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium text-red-400/80 hover:text-red-400 hover:bg-red-500/10 transition-all"

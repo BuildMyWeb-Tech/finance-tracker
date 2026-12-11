@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   LayoutDashboard, ArrowLeftRight, TrendingUp, PieChart, BarChart3,
-  Settings, CalendarClock, FileSpreadsheet, Users, BookOpen, LogOut,
+  Settings, CalendarClock, FileSpreadsheet, BookOpen, LogOut,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import TransactionForm from '@/components/TransactionForm';
@@ -16,7 +16,6 @@ const navItems = [
   { to: '/reports',      icon: BarChart3,       label: 'Reports'      },
   { to: '/plan',         icon: CalendarClock,   label: 'Plan'         },
   { to: '/summary',      icon: FileSpreadsheet, label: 'Summary'      },
-  { to: '/persons',      icon: Users,           label: 'Person-wise'  },
   { to: '/ledger',       icon: BookOpen,        label: 'Ledger'       },
   { to: '/settings',     icon: Settings,        label: 'Settings'     },
 ];
@@ -37,8 +36,7 @@ export default function DesktopNav() {
             <span className="text-[#C9A84C] font-bold text-sm">₹</span>
           </div>
           <div>
-            <p className="text-xs font-bold text-foreground leading-tight">Finance</p>
-            <p className="text-[9px] text-muted-foreground leading-tight">Tracker</p>
+            <p className="text-xs font-bold text-foreground leading-tight">Finance Tracker</p>
           </div>
         </div>
         {currentUser && (

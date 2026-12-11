@@ -410,7 +410,6 @@ export default function SettingsPage() {
       {/* ── SECTION 0: FAMILY MEMBERS ─────────────────────────────────────── */}
       <Section
         title={`Family Members (${persons.length})`}
-        defaultOpen
         icon={<Users className="h-4 w-4 text-primary" />}
       >
         <div className="space-y-1.5 mt-2">
@@ -606,90 +605,90 @@ export default function SettingsPage() {
         </div>
       </Section>
 
-      {/* ── SECTION 2: OPENING BALANCES ───────────────────────────────────── */}
+      {/* ── SECTION 2: OPENING BALANCES (merged) ─────────────────────────── */}
       <Section
         title="Opening Balances"
         icon={<IndianRupee className="h-4 w-4 text-primary" />}
       >
-        <div className="space-y-2 mt-2">
-          {accounts.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-3">
-              Add accounts first, then set their opening balances.
-            </p>
-          ) : (
-            <>
-              {persons.map(person => {
-                const pa = accounts.filter(a => a.person === person);
-                if (!pa.length) return null;
-                return (
-                  <div key={person}>
-                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-1 mt-1">
-                      {person}
-                    </p>
-                    {pa.map(acc => (
-                      <div key={acc.id} className="flex items-center gap-3 mb-1.5">
-                        <Label className="w-32 text-xs truncate shrink-0">{acc.name}</Label>
-                        <Input
-                          type="number"
-                          value={acctBalances[acc.id] || ''}
-                          onChange={e => setAcctBalances(b => ({ ...b, [acc.id]: Number(e.target.value) }))}
-                          placeholder="0"
-                          className="text-sm"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                );
-              })}
-              <Button onClick={saveBalances} className="w-full mt-1" size="sm">
-                Save Balances
-              </Button>
-            </>
-          )}
-        </div>
-      </Section>
-
-      {/* ── SECTION 2.5: SUMMARY OPENING BALANCE ────────────────────── */}
-      <Section
-        title="Summary Opening Balance"
-        icon={<Wallet className="h-4 w-4 text-primary" />}
-      >
-        <div className="space-y-3 mt-2">
-          <p className="text-[11px] text-muted-foreground">
-            Sets the starting balance for the Monthly Summary page calculations.
-          </p>
-          <div className="flex gap-2 items-center flex-wrap">
-            <div className="flex flex-col gap-1">
-              <Label className="text-xs">Month</Label>
-              <select
-                className="bg-muted/30 border border-border/40 rounded-lg px-2 py-1.5 text-sm text-foreground"
-                value={obMonth}
-                onChange={e => setObMonth(Number(e.target.value))}
-              >
-                {MONTH_NAMES.map((m, i) => (
-                  <option key={i + 1} value={i + 1}>{m}</option>
-                ))}
-              </select>
-            </div>
-            <div className="flex flex-col gap-1 flex-1 min-w-[120px]">
-              <Label className="text-xs">Amount (₹)</Label>
-              <Input
-                type="number"
-                value={obVal}
-                onChange={e => setObVal(e.target.value)}
-                placeholder="0"
-                className="text-sm"
-              />
-            </div>
+        <div className="space-y-4 mt-2">
+          {/* Account opening balances */}
+          <div className="space-y-2">
+            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Account Balances</p>
+            {accounts.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-2">
+                Add accounts first, then set their opening balances.
+              </p>
+            ) : (
+              <>
+                {persons.map(person => {
+                  const pa = accounts.filter(a => a.person === person);
+                  if (!pa.length) return null;
+                  return (
+                    <div key={person}>
+                      <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-1 mt-1">
+                        {person}
+                      </p>
+                      {pa.map(acc => (
+                        <div key={acc.id} className="flex items-center gap-3 mb-1.5">
+                          <Label className="w-32 text-xs truncate shrink-0">{acc.name}</Label>
+                          <Input
+                            type="number"
+                            value={acctBalances[acc.id] || ''}
+                            onChange={e => setAcctBalances(b => ({ ...b, [acc.id]: Number(e.target.value) }))}
+                            placeholder="0"
+                            className="text-sm"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
+                <Button onClick={saveBalances} className="w-full mt-1" size="sm">
+                  Save Account Balances
+                </Button>
+              </>
+            )}
           </div>
-          {summaryConfig.openingBalance > 0 && (
-            <p className="text-xs text-emerald-400">
-              Current: ₹{summaryConfig.openingBalance.toLocaleString('en-IN')} from {MONTH_NAMES[(summaryConfig.openingMonth ?? 1) - 1]}
+
+          {/* Summary opening balance */}
+          <div className="space-y-2 pt-3 border-t border-border/30">
+            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Summary Opening Balance</p>
+            <p className="text-[11px] text-muted-foreground">
+              Starting balance for the Monthly Summary page.
             </p>
-          )}
-          <Button onClick={saveOpeningBalance} className="w-full" size="sm">
-            Save Opening Balance
-          </Button>
+            <div className="flex gap-2 items-end flex-wrap">
+              <div className="flex flex-col gap-1">
+                <Label className="text-xs">Month</Label>
+                <select
+                  className="bg-muted/30 border border-border/40 rounded-lg px-2 py-1.5 text-sm text-foreground"
+                  value={obMonth}
+                  onChange={e => setObMonth(Number(e.target.value))}
+                >
+                  {MONTH_NAMES.map((m, i) => (
+                    <option key={i + 1} value={i + 1}>{m}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-col gap-1 flex-1 min-w-[120px]">
+                <Label className="text-xs">Amount (₹)</Label>
+                <Input
+                  type="number"
+                  value={obVal}
+                  onChange={e => setObVal(e.target.value)}
+                  placeholder="0"
+                  className="text-sm"
+                />
+              </div>
+            </div>
+            {summaryConfig.openingBalance > 0 && (
+              <p className="text-xs text-emerald-400">
+                Current: ₹{summaryConfig.openingBalance.toLocaleString('en-IN')} from {MONTH_NAMES[(summaryConfig.openingMonth ?? 1) - 1]}
+              </p>
+            )}
+            <Button onClick={saveOpeningBalance} className="w-full" size="sm">
+              Save Summary Balance
+            </Button>
+          </div>
         </div>
       </Section>
 

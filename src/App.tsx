@@ -25,7 +25,6 @@ import BudgetPage from "./pages/BudgetPage";
 import Reports from "./pages/Reports";
 import IncomePage from "./pages/IncomePage";
 import SettingsPage from "./pages/SettingsPage";
-import PersonWisePage from "./pages/PersonWisePage";
 import NotFound from "./pages/NotFound";
 import LoginPage from "./pages/LoginPage";
 import LedgerPage from "./pages/LedgerPage";
@@ -240,7 +239,6 @@ function AppContent() {
             <Route path="/income" element={<IncomePage />} />
             <Route path="/budget" element={<BudgetPage />} />
             <Route path="/reports" element={<Reports />} />
-            <Route path="/persons" element={<PersonWisePage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/ledger" element={<LedgerPage />} />
             <Route path="/summary" element={<SummaryPage />} />

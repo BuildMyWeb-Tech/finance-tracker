@@ -295,56 +295,53 @@ export default function Reports() {
       {activeTab === 'analytics' ? <OverspendAnalytics /> : (
         <>
           {/* ── Balance Flow ───────────────────────────────────────────────── */}
-          <div className="glass-card rounded-2xl p-5 border border-primary/20">
-            <h2 className="text-xs font-semibold text-primary uppercase tracking-widest mb-4">Balance Flow</h2>
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-lg bg-muted/50 flex items-center justify-center">
-                  <Wallet className="h-4 w-4 text-muted-foreground" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Opening Balance</p>
-                  <p className="text-base font-bold tabular-nums">{fmt(overallOpening)}</p>
-                </div>
-              </div>
-              <div className="flex items-center justify-between pl-4 border-l-2 border-success/40">
+          <div className="glass-card rounded-2xl overflow-hidden">
+            <div className="px-4 pt-4 pb-2">
+              <p className="text-[10px] font-semibold text-primary uppercase tracking-widest">Balance Flow</p>
+            </div>
+            <div className="px-4 pb-4 space-y-1">
+              {/* Opening */}
+              <div className="flex items-center justify-between py-2.5 border-b border-border/20">
                 <div className="flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-success" />
-                  <p className="text-sm text-muted-foreground">+ Total Income</p>
+                  <Wallet className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <span className="text-sm text-muted-foreground">Opening</span>
                 </div>
-                <p className="text-sm font-bold text-success tabular-nums">+{fmt(totals.income)}</p>
+                <span className="text-sm font-semibold tabular-nums">{fmt(overallOpening)}</span>
               </div>
-              <div className="flex items-center justify-between pl-4 border-l-2 border-destructive/40">
+              {/* Income */}
+              <div className="flex items-center justify-between py-2 border-b border-border/20">
                 <div className="flex items-center gap-2">
-                  <TrendingDown className="h-4 w-4 text-destructive" />
-                  <p className="text-sm text-muted-foreground">- Total Expense</p>
+                  <TrendingUp className="h-3.5 w-3.5 text-success shrink-0" />
+                  <span className="text-sm text-muted-foreground">Income</span>
                 </div>
-                <p className="text-sm font-bold text-destructive tabular-nums">-{fmt(totals.expense)}</p>
+                <span className="text-sm font-semibold text-success tabular-nums">+{fmt(totals.income)}</span>
               </div>
-              <div className="border-t border-border/50 pt-2" />
-              <div className="flex items-center justify-between">
+              {/* Expense */}
+              <div className="flex items-center justify-between py-2 border-b border-border/20">
+                <div className="flex items-center gap-2">
+                  <TrendingDown className="h-3.5 w-3.5 text-destructive shrink-0" />
+                  <span className="text-sm text-muted-foreground">Expense</span>
+                </div>
+                <span className="text-sm font-semibold text-destructive tabular-nums">-{fmt(totals.expense)}</span>
+              </div>
+              {/* Closing */}
+              <div className="flex items-center justify-between pt-3">
                 <div className="flex items-center gap-2">
                   <div className={cn(
-                    'h-8 w-8 rounded-lg flex items-center justify-center',
+                    'h-6 w-6 rounded-lg flex items-center justify-center',
                     overallClosing >= overallOpening ? 'bg-success/15' : 'bg-destructive/15',
                   )}>
-                    <Wallet className={cn('h-4 w-4', overallClosing >= overallOpening ? 'text-success' : 'text-destructive')} />
+                    <Wallet className={cn('h-3.5 w-3.5', overallClosing >= overallOpening ? 'text-success' : 'text-destructive')} />
                   </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Ending Balance</p>
-                    <p className={cn(
-                      'text-xl font-bold tabular-nums',
-                      overallClosing >= overallOpening ? 'text-success' : 'text-destructive',
-                    )}>
-                      {fmt(overallClosing)}
-                    </p>
-                  </div>
+                  <span className="text-sm font-semibold">Closing</span>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-muted-foreground">vs last month</p>
-                  <p className={cn('text-sm font-semibold flex items-center gap-1 justify-end', diff >= 0 ? 'text-success' : 'text-destructive')}>
-                    {diff >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
-                    {fmtSigned(diff)}
+                  <p className={cn('text-lg font-bold tabular-nums', overallClosing >= overallOpening ? 'text-success' : 'text-destructive')}>
+                    {fmt(overallClosing)}
+                  </p>
+                  <p className={cn('text-[10px] flex items-center gap-0.5 justify-end', diff >= 0 ? 'text-success' : 'text-destructive')}>
+                    {diff >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
+                    {fmtSigned(diff)} vs last month
                   </p>
                 </div>
               </div>
@@ -385,75 +382,79 @@ export default function Reports() {
             </div>
           </div>
 
-          {/* ── Savings rate ───────────────────────────────────────────────── */}
-          <div className="glass-card rounded-xl p-4">
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-sm font-semibold">Savings Rate</p>
-              <span className={cn(
-                'text-lg font-bold',
-                savingsRate >= 20 ? 'text-success' : savingsRate >= 0 ? 'text-warning' : 'text-destructive',
-              )}>
-                {savingsRate}%
-              </span>
-            </div>
-            <Progress
-              value={Math.max(0, Math.min(savingsRate, 100))}
-              className={cn('h-3',
-                savingsRate >= 20 ? '[&>div]:bg-success' :
-                savingsRate >= 0  ? '[&>div]:bg-warning' : '[&>div]:bg-destructive')}
-            />
-            <div className="flex justify-between text-xs text-muted-foreground mt-2">
-              <span className="tabular-nums">
-                Net: {totals.income - totals.expense >= 0 ? '+' : ''}{fmt(totals.income - totals.expense)}
-              </span>
-              <span>{savingsRate >= 20 ? '✅ Great!' : savingsRate >= 0 ? '⚠️ Low' : '🔴 Overspent'}</span>
-            </div>
-          </div>
-
-          {/* ── Group Split ─────────────────────────────────────────────── */}
-          <div className="glass-card rounded-xl p-4">
-            <h2 className="text-sm font-semibold mb-4">Group Split</h2>
-            {groupSummary.map(({ group: g, income, expense, balance }) => (
-              <div key={g.id} className="rounded-xl bg-muted/20 p-3 mb-3">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-base">{g.emoji}</span>
-                  <span className="text-sm font-semibold">{g.label}</span>
-                </div>
-                <div className="space-y-1 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Income</span>
-                    <span className="font-medium text-success tabular-nums">+{fmt(income)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Expense</span>
-                    <span className="font-medium text-destructive tabular-nums">-{fmt(expense)}</span>
-                  </div>
-                  <div className="flex justify-between border-t border-border/40 pt-1 font-bold text-sm">
-                    <span>Balance</span>
-                    <span className={cn('tabular-nums', balance >= 0 ? 'text-success' : 'text-destructive')}>
-                      {balance >= 0 ? '+' : '-'}{fmt(balance)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-            <div className="mt-3 pt-3 border-t border-border/50 space-y-1">
-              <div className="flex justify-between text-sm font-bold">
-                <span>Total Income</span>
-                <span className="text-success tabular-nums">+{fmt(totalIncome)}</span>
-              </div>
-              <div className="flex justify-between text-sm font-bold">
-                <span>Total Expense</span>
-                <span className="text-destructive tabular-nums">-{fmt(totalExpense)}</span>
-              </div>
-              <div className="flex justify-between text-base font-bold text-primary pt-1 border-t border-border/50">
-                <span>Net Balance</span>
-                <span className="tabular-nums">
-                  {totalIncome - totalExpense >= 0 ? '+' : '-'}{fmt(totalIncome - totalExpense)}
+          {/* ── Savings rate — only when multiple groups ───────────────── */}
+          {transactionGroups.length > 1 && (
+            <div className="glass-card rounded-xl p-4">
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-sm font-semibold">Savings Rate</p>
+                <span className={cn(
+                  'text-lg font-bold',
+                  savingsRate >= 20 ? 'text-success' : savingsRate >= 0 ? 'text-warning' : 'text-destructive',
+                )}>
+                  {savingsRate}%
                 </span>
               </div>
+              <Progress
+                value={Math.max(0, Math.min(savingsRate, 100))}
+                className={cn('h-3',
+                  savingsRate >= 20 ? '[&>div]:bg-success' :
+                  savingsRate >= 0  ? '[&>div]:bg-warning' : '[&>div]:bg-destructive')}
+              />
+              <div className="flex justify-between text-xs text-muted-foreground mt-2">
+                <span className="tabular-nums">
+                  Net: {totals.income - totals.expense >= 0 ? '+' : ''}{fmt(totals.income - totals.expense)}
+                </span>
+                <span>{savingsRate >= 20 ? '✅ Great!' : savingsRate >= 0 ? '⚠️ Low' : '🔴 Overspent'}</span>
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* ── Group Split — only when multiple groups ──────────────────── */}
+          {transactionGroups.length > 1 && (
+            <div className="glass-card rounded-xl p-4">
+              <h2 className="text-sm font-semibold mb-4">Group Split</h2>
+              {groupSummary.map(({ group: g, income, expense, balance }) => (
+                <div key={g.id} className="rounded-xl bg-muted/20 p-3 mb-3">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="text-base">{g.emoji}</span>
+                    <span className="text-sm font-semibold">{g.label}</span>
+                  </div>
+                  <div className="space-y-1 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Income</span>
+                      <span className="font-medium text-success tabular-nums">+{fmt(income)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Expense</span>
+                      <span className="font-medium text-destructive tabular-nums">-{fmt(expense)}</span>
+                    </div>
+                    <div className="flex justify-between border-t border-border/40 pt-1 font-bold text-sm">
+                      <span>Balance</span>
+                      <span className={cn('tabular-nums', balance >= 0 ? 'text-success' : 'text-destructive')}>
+                        {balance >= 0 ? '+' : '-'}{fmt(balance)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <div className="mt-3 pt-3 border-t border-border/50 space-y-1">
+                <div className="flex justify-between text-sm font-bold">
+                  <span>Total Income</span>
+                  <span className="text-success tabular-nums">+{fmt(totalIncome)}</span>
+                </div>
+                <div className="flex justify-between text-sm font-bold">
+                  <span>Total Expense</span>
+                  <span className="text-destructive tabular-nums">-{fmt(totalExpense)}</span>
+                </div>
+                <div className="flex justify-between text-base font-bold text-primary pt-1 border-t border-border/50">
+                  <span>Net Balance</span>
+                  <span className="tabular-nums">
+                    {totalIncome - totalExpense >= 0 ? '+' : '-'}{fmt(totalIncome - totalExpense)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* ── Account Balances table ─────────────────────────────────────── */}
           <div className="glass-card rounded-xl p-4">

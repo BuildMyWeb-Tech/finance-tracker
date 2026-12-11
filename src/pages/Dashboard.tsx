@@ -7,7 +7,7 @@ import {
 import { MONTH_NAMES } from '@/lib/types';
 import MonthSelector from '@/components/MonthSelector';
 import { Progress } from '@/components/ui/progress';
-import { TrendingUp, TrendingDown, Landmark } from 'lucide-react';
+import { TrendingUp, TrendingDown, Landmark, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function Dashboard() {

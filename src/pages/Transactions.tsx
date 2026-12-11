@@ -4,7 +4,6 @@ import { useAppData } from '@/hooks/useAppData';
 import { getMonthTransactions } from '@/lib/financial-store';
 import { Transaction, PaymentMode, HomeOrDebt } from '@/lib/types';
 import MonthSelector from '@/components/MonthSelector';
-import TransactionForm from '@/components/TransactionForm';
 import DataControls from '@/components/DataControls';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -660,7 +659,6 @@ export default function Transactions() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <TransactionForm />
     </div>
   );
 }

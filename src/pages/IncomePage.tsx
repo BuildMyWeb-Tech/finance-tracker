@@ -12,7 +12,6 @@ import { useAppData } from '@/hooks/useAppData';
 import { getMonthTransactions } from '@/lib/financial-store';
 import type { Transaction } from '@/lib/types';
 import MonthSelector from '@/components/MonthSelector';
-import TransactionForm from '@/components/TransactionForm';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { Pencil, Check, X, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart2 } from 'lucide-react';
@@ -362,7 +361,6 @@ export default function IncomePage() {
         </div>
       </div>
 
-      <TransactionForm />
     </div>
   );
 }
