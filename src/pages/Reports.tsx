@@ -295,52 +295,43 @@ export default function Reports() {
       {activeTab === 'analytics' ? <OverspendAnalytics /> : (
         <>
           {/* ── Balance Flow ───────────────────────────────────────────────── */}
-          <div className="glass-card rounded-2xl overflow-hidden">
-            <div className="px-4 pt-4 pb-2">
-              <p className="text-[10px] font-semibold text-primary uppercase tracking-widest">Balance Flow</p>
+          <div className="glass-card rounded-xl overflow-hidden inline-block w-full max-w-xs">
+            <div className="px-3 pt-3 pb-1.5">
+              <p className="text-[9px] font-bold text-primary uppercase tracking-widest">Balance Flow</p>
             </div>
-            <div className="px-4 pb-4 space-y-1">
-              {/* Opening */}
-              <div className="flex items-center justify-between py-2.5 border-b border-border/20">
-                <div className="flex items-center gap-2">
-                  <Wallet className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                  <span className="text-sm text-muted-foreground">Opening</span>
+            <div className="px-3 pb-3 space-y-0">
+              <div className="flex items-center justify-between py-1.5 border-b border-border/20">
+                <div className="flex items-center gap-1.5">
+                  <Wallet className="h-3 w-3 text-muted-foreground shrink-0" />
+                  <span className="text-xs text-muted-foreground">Opening</span>
                 </div>
-                <span className="text-sm font-semibold tabular-nums">{fmt(overallOpening)}</span>
+                <span className="text-xs font-semibold tabular-nums">{fmt(overallOpening)}</span>
               </div>
-              {/* Income */}
-              <div className="flex items-center justify-between py-2 border-b border-border/20">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="h-3.5 w-3.5 text-success shrink-0" />
-                  <span className="text-sm text-muted-foreground">Income</span>
+              <div className="flex items-center justify-between py-1.5 border-b border-border/20">
+                <div className="flex items-center gap-1.5">
+                  <TrendingUp className="h-3 w-3 text-success shrink-0" />
+                  <span className="text-xs text-muted-foreground">Income</span>
                 </div>
-                <span className="text-sm font-semibold text-success tabular-nums">+{fmt(totals.income)}</span>
+                <span className="text-xs font-semibold text-success tabular-nums">+{fmt(totals.income)}</span>
               </div>
-              {/* Expense */}
-              <div className="flex items-center justify-between py-2 border-b border-border/20">
-                <div className="flex items-center gap-2">
-                  <TrendingDown className="h-3.5 w-3.5 text-destructive shrink-0" />
-                  <span className="text-sm text-muted-foreground">Expense</span>
+              <div className="flex items-center justify-between py-1.5 border-b border-border/20">
+                <div className="flex items-center gap-1.5">
+                  <TrendingDown className="h-3 w-3 text-destructive shrink-0" />
+                  <span className="text-xs text-muted-foreground">Expense</span>
                 </div>
-                <span className="text-sm font-semibold text-destructive tabular-nums">-{fmt(totals.expense)}</span>
+                <span className="text-xs font-semibold text-destructive tabular-nums">-{fmt(totals.expense)}</span>
               </div>
-              {/* Closing */}
-              <div className="flex items-center justify-between pt-3">
-                <div className="flex items-center gap-2">
-                  <div className={cn(
-                    'h-6 w-6 rounded-lg flex items-center justify-center',
-                    overallClosing >= overallOpening ? 'bg-success/15' : 'bg-destructive/15',
-                  )}>
-                    <Wallet className={cn('h-3.5 w-3.5', overallClosing >= overallOpening ? 'text-success' : 'text-destructive')} />
-                  </div>
-                  <span className="text-sm font-semibold">Closing</span>
+              <div className="flex items-center justify-between pt-2">
+                <div className="flex items-center gap-1.5">
+                  <Wallet className={cn('h-3 w-3', overallClosing >= overallOpening ? 'text-success' : 'text-destructive')} />
+                  <span className="text-xs font-bold">Closing</span>
                 </div>
                 <div className="text-right">
-                  <p className={cn('text-lg font-bold tabular-nums', overallClosing >= overallOpening ? 'text-success' : 'text-destructive')}>
+                  <p className={cn('text-sm font-bold tabular-nums', overallClosing >= overallOpening ? 'text-success' : 'text-destructive')}>
                     {fmt(overallClosing)}
                   </p>
-                  <p className={cn('text-[10px] flex items-center gap-0.5 justify-end', diff >= 0 ? 'text-success' : 'text-destructive')}>
-                    {diff >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
+                  <p className={cn('text-[9px] flex items-center gap-0.5 justify-end', diff >= 0 ? 'text-success' : 'text-destructive')}>
+                    {diff >= 0 ? <ArrowUpRight className="h-2.5 w-2.5" /> : <ArrowDownRight className="h-2.5 w-2.5" />}
                     {fmtSigned(diff)} vs last month
                   </p>
                 </div>
@@ -348,39 +339,6 @@ export default function Reports() {
             </div>
           </div>
 
-          {/* ── Stat cards ─────────────────────────────────────────────────── */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="glass-card rounded-xl p-4">
-              <p className="text-xs text-muted-foreground mb-1">Total Income</p>
-              <p className="text-lg font-bold text-success tabular-nums">{fmt(totals.income)}</p>
-              <div className="mt-2 space-y-1">
-                {groupSummary.map(({ group: g, income }) => (
-                  <div key={g.id}>
-                    <div className="flex justify-between text-xs text-muted-foreground mb-0.5">
-                      <span>{g.emoji} {g.label}</span><span className="tabular-nums">{fmt(income)}</span>
-                    </div>
-                    <Progress value={totals.income > 0 ? (income / totals.income) * 100 : 0}
-                      className="h-1 [&>div]:bg-success" />
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="glass-card rounded-xl p-4">
-              <p className="text-xs text-muted-foreground mb-1">Total Expense</p>
-              <p className="text-lg font-bold text-destructive tabular-nums">{fmt(totals.expense)}</p>
-              <div className="mt-2 space-y-1">
-                {groupSummary.map(({ group: g, expense }) => (
-                  <div key={g.id}>
-                    <div className="flex justify-between text-xs text-muted-foreground mb-0.5">
-                      <span>{g.emoji} {g.label}</span><span className="tabular-nums">{fmt(expense)}</span>
-                    </div>
-                    <Progress value={totals.expense > 0 ? (expense / totals.expense) * 100 : 0}
-                      className="h-1 [&>div]:bg-destructive" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
 
           {/* ── Savings rate — only when multiple groups ───────────────── */}
           {transactionGroups.length > 1 && (

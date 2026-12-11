@@ -474,6 +474,19 @@ export default function BudgetPage() {
             </div>
           </div>
         ))}
+
+        {/* Overall row */}
+        <div className="rounded-xl bg-destructive/8 border border-destructive/20 p-3 space-y-1.5 text-xs">
+          <p className="text-[11px] font-bold text-destructive uppercase tracking-wide mb-2">📊 Overall</p>
+          <div className="flex justify-between"><span className="text-muted-foreground">Overall Budget</span><span className="font-semibold tabular-nums">{fmt(overallExpected)}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Overall Actual</span><span className="font-semibold text-destructive tabular-nums">{fmt(overallActual)}</span></div>
+          <div className="flex justify-between border-t border-border/40 pt-1.5 font-bold text-sm">
+            <span>Balance</span>
+            <span className={cn('tabular-nums', overallBalance >= 0 ? 'text-success' : 'text-destructive')}>
+              {overallBalance >= 0 ? `${fmt(overallBalance)}` : `Short by ${fmt(Math.abs(overallBalance))}`}
+            </span>
+          </div>
+        </div>
       </div>
 
     </div>
