@@ -42,7 +42,7 @@ export default function PlanPage() {
   const [editingPayday, setEditingPayday] = useState(false);
   const [paydayInput, setPaydayInput] = useState(String(paydayDate));
   const [addingBill, setAddingBill] = useState(false);
-  const [billForm, setBillForm] = useState({ category: '', amount: '', dayOfMonth: '1', type: 'expense' as 'expense' | 'income' });
+  const [billForm, setBillForm] = useState({ category: '', amount: '', dayOfMonth: '1', notes: '', type: 'expense' as 'expense' | 'income' });
 
   const today    = new Date();
   const year     = today.getFullYear();
@@ -135,12 +135,12 @@ export default function PlanPage() {
       category: billForm.category,
       amount: Number(billForm.amount),
       paymentMode: 'cash' as any,
-      notes: '',
+      notes: billForm.notes,
       dayOfMonth: Number(billForm.dayOfMonth) || 1,
     });
     toast.success('Bill added');
     setAddingBill(false);
-    setBillForm({ category: '', amount: '', dayOfMonth: '1', type: 'expense' });
+    setBillForm({ category: '', amount: '', dayOfMonth: '1', notes: '', type: 'expense' });
   };
 
   const categories = billForm.type === 'expense' ? expenseCategories : incomeCategories;
@@ -482,39 +482,73 @@ export default function PlanPage() {
             <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mb-2" />
             <h3 className="text-base font-semibold">Add recurring bill</h3>
 
+            {/* Type toggle */}
             <div className="flex gap-2">
               {(['expense', 'income'] as const).map(t => (
                 <button key={t}
                   onClick={() => setBillForm(f => ({ ...f, type: t, category: '' }))}
-                  className={cn('flex-1 py-2 rounded-xl text-xs font-semibold transition-all border',
+                  className={cn('flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all border',
                     billForm.type === t
                       ? t === 'expense' ? 'bg-rose-500/20 text-rose-400 border-rose-500/30' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
                       : 'bg-white/5 text-white/40 border-transparent')}>
-                  {t === 'expense' ? 'Bill / Expense' : 'Income'}
+                  {t === 'expense' ? '💸 Bill / Expense' : '💰 Income'}
                 </button>
               ))}
             </div>
 
-            <select value={billForm.category} onChange={e => setBillForm(f => ({ ...f, category: e.target.value }))}
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-foreground">
-              <option value="">Select category…</option>
-              {categories.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-[11px] text-muted-foreground mb-1.5 block">Amount (₹)</label>
-                <Input type="number" value={billForm.amount} onChange={e => setBillForm(f => ({ ...f, amount: e.target.value }))}
-                  placeholder="0" className="bg-white/5 border-white/10" />
-              </div>
-              <div>
-                <label className="text-[11px] text-muted-foreground mb-1.5 block">Due on (day of month)</label>
-                <Input type="number" value={billForm.dayOfMonth} onChange={e => setBillForm(f => ({ ...f, dayOfMonth: e.target.value }))}
-                  min={1} max={31} className="bg-white/5 border-white/10" />
+            {/* Category chips — scrollable */}
+            <div>
+              <label className="text-[11px] text-muted-foreground mb-2 block">Category</label>
+              {billForm.category && (
+                <div className="mb-2 flex items-center gap-2 bg-[#C9A84C]/15 border border-[#C9A84C]/30 rounded-xl px-3 py-2">
+                  <span className="text-sm font-semibold text-[#C9A84C]">{billForm.category}</span>
+                  <button onClick={() => setBillForm(f => ({ ...f, category: '' }))} className="ml-auto text-muted-foreground hover:text-foreground">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+              <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+                {categories.map(c => (
+                  <button key={c}
+                    onClick={() => setBillForm(f => ({ ...f, category: c }))}
+                    className={cn('px-2.5 py-1 rounded-lg text-xs border transition-all',
+                      billForm.category === c
+                        ? 'bg-[#C9A84C]/20 text-[#C9A84C] border-[#C9A84C]/40'
+                        : 'bg-white/5 text-white/60 border-white/10 hover:bg-white/10')}>
+                    {c}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <Button onClick={saveBill} className="w-full gradient-gold text-[#0f1310] font-semibold">Add bill</Button>
+            {/* Amount + Day */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-[11px] text-muted-foreground mb-1.5 block">Amount (₹)</label>
+                <Input type="number" value={billForm.amount}
+                  onChange={e => setBillForm(f => ({ ...f, amount: e.target.value }))}
+                  placeholder="0" className="bg-white/5 border-white/10" />
+              </div>
+              <div>
+                <label className="text-[11px] text-muted-foreground mb-1.5 block">Due day</label>
+                <Input type="number" value={billForm.dayOfMonth}
+                  onChange={e => setBillForm(f => ({ ...f, dayOfMonth: e.target.value }))}
+                  min={1} max={31} placeholder="1–31" className="bg-white/5 border-white/10" />
+              </div>
+            </div>
+
+            {/* Notes */}
+            <div>
+              <label className="text-[11px] text-muted-foreground mb-1.5 block">Notes (optional)</label>
+              <Input value={billForm.notes}
+                onChange={e => setBillForm(f => ({ ...f, notes: e.target.value }))}
+                placeholder="e.g. HDFC EMI, Gas cylinder…"
+                className="bg-white/5 border-white/10" />
+            </div>
+
+            <Button onClick={saveBill} className="w-full gradient-gold text-[#0f1310] font-semibold h-11">
+              Add Bill
+            </Button>
           </div>
         </div>
       )}
