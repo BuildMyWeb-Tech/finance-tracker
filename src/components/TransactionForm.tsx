@@ -209,6 +209,7 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
   const { addTransaction } = useFinance();
   const { persons, getCategoriesFor, getAccountsForPerson, accounts, transactionGroups } = useAppData();
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<'manual' | 'image'>('manual');
   const today = new Date().toISOString().split('T')[0];
 
   const [form, setForm] = useState({
@@ -267,7 +268,7 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
     addTransaction({
       date: form.date,
       year: d.getFullYear(),
-      month: d.getMonth(),
+      month: d.getMonth() + 1,
       person: form.person as Person,
       type: form.type,
       category: form.type === 'transfer' ? 'Transfer' : form.category,
@@ -472,6 +473,28 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
               </Select>
             </div>
           )}
+
+          {/* Amount + Date */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label>Amount (₹) *</Label>
+              <Input
+                type="number"
+                placeholder="0"
+                value={form.amount}
+                onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
+                className={cn(!form.amount ? 'border-destructive/50' : '')}
+              />
+            </div>
+            <div>
+              <Label>Date *</Label>
+              <Input
+                type="date"
+                value={form.date}
+                onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
+              />
+            </div>
+          </div>
 
           <div>
             <Label>Notes</Label>
