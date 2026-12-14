@@ -285,7 +285,7 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
     toast.success('Transaction added');
     setForm({ date: today, person: '', type: 'expense', category: '', amount: '', expectedAmount: '', paymentMode: 'cash', notes: '', transferTo: '', accountId: '', transferToAccountId: '', homeOrDebt: '' });
     setTab('manual');
-    setOpen(false);
+    setDialogOpen(false);
     onSuccess?.();
   };
 

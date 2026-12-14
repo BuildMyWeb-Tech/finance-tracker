@@ -150,7 +150,14 @@ export function getMonthTransactions(
   year: number,
   month: number,
 ): Transaction[] {
-  return txns.filter(t => t.year === year && t.month === month);
+  return txns.filter(t => {
+    // Always derive from the date string to avoid stale stored month/year values
+    if (t.date) {
+      const d = new Date(t.date);
+      if (!isNaN(d.getTime())) return d.getFullYear() === year && d.getMonth() + 1 === month;
+    }
+    return t.year === year && t.month === month;
+  });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
