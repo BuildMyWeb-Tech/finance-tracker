@@ -383,7 +383,7 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
                     <button
                       key={a.id}
                       type="button"
-                      onClick={() => setForm(f => ({ ...f, accountId: a.id, transferToAccountId: '' }))}
+                      onClick={() => setForm(f => ({ ...f, accountId: a.id, transferToAccountId: '', paymentMode: a.type === 'cash' ? 'cash' : 'bank' }))}
                       className={cn(
                         'px-3 py-1.5 rounded-full text-xs font-medium border transition-all',
                         form.accountId === a.id
@@ -396,7 +396,10 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
                   ))}
                 </div>
               ) : (
-                <Select value={form.accountId} onValueChange={v => setForm(f => ({ ...f, accountId: v, transferToAccountId: '' }))}>
+                <Select value={form.accountId} onValueChange={v => {
+                  const acct = personAccounts.find(a => a.id === v);
+                  setForm(f => ({ ...f, accountId: v, transferToAccountId: '', paymentMode: acct?.type === 'cash' ? 'cash' : 'bank' }));
+                }}>
                   <SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger>
                   <SelectContent>{personAccounts.map(a => <SelectItem key={a.id} value={a.id}>{a.type === 'cash' ? '💵' : '🏦'} {a.name}</SelectItem>)}</SelectContent>
                 </Select>
