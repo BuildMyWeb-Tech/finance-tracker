@@ -67,12 +67,25 @@ export function normalizeTransaction(t: any): Transaction {
     if (acc) paymentMode = acc.type === 'cash' ? 'cash' : 'bank';
   }
 
+  // Always re-derive year/month from the date string (fixes 0-based month bugs in stored data)
+  let year = t.year;
+  let month = t.month;
+  if (t.date) {
+    const d = new Date(t.date);
+    if (!isNaN(d.getTime())) {
+      year = d.getFullYear();
+      month = d.getMonth() + 1;
+    }
+  }
+
   return {
     ...t,
     amount,
     type,
     paymentMode,
     homeOrDebt: t.homeOrDebt || 'home',
+    year,
+    month,
   } as Transaction;
 }
 
