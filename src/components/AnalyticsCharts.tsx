@@ -41,8 +41,8 @@ export default function AnalyticsCharts({ timeRange }: AnalyticsChartsProps) {
     // Collect last N months ending at selected month
     const result: typeof state.transactions = [];
     for (let i = months - 1; i >= 0; i--) {
-      const d = new Date(selectedYear, selectedMonth - i, 1);
-      result.push(...getMonthTransactions(state.transactions, d.getFullYear(), d.getMonth()));
+      const d = new Date(selectedYear, selectedMonth - 1 - i, 1);
+      result.push(...getMonthTransactions(state.transactions, d.getFullYear(), d.getMonth() + 1));
     }
     return result;
   }, [state.transactions, selectedYear, selectedMonth, timeRange]);

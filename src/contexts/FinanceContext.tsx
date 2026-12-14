@@ -81,7 +81,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
 
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
-  const [selectedMonth, setSelectedMonth] = useState(now.getMonth());
+  const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
 
   // Reload from Supabase whenever userId changes (login/logout/switch)
   useEffect(() => {

@@ -22,28 +22,28 @@ export default function MonthSelector() {
   const [viewYear, setViewYear] = useState(selectedYear);
 
   const prev = () => {
-    if (selectedMonth === 0) { setSelectedMonth(11); setSelectedYear(selectedYear - 1); }
+    if (selectedMonth === 1) { setSelectedMonth(12); setSelectedYear(selectedYear - 1); }
     else setSelectedMonth(selectedMonth - 1);
   };
   const next = () => {
-    if (selectedMonth === 11) { setSelectedMonth(0); setSelectedYear(selectedYear + 1); }
+    if (selectedMonth === 12) { setSelectedMonth(1); setSelectedYear(selectedYear + 1); }
     else setSelectedMonth(selectedMonth + 1);
   };
   const goToday = () => {
     const now = new Date();
     setSelectedYear(now.getFullYear());
-    setSelectedMonth(now.getMonth());
+    setSelectedMonth(now.getMonth() + 1);
   };
 
-  const selectMonth = (month: number) => {
+  const selectMonth = (m: number) => {
     setSelectedYear(viewYear);
-    setSelectedMonth(month);
+    setSelectedMonth(m + 1);
     setCalendarOpen(false);
   };
 
-  // Get summary for each month of the view year
-  const monthSummaries = Array.from({ length: 12 }, (_, m) => {
-    const txns = getMonthTransactions(state.transactions, viewYear, m);
+  // Get summary for each month of the view year (m is 0-based index; query with m+1)
+  const monthSummaries = Array.from({ length: 12 }, (_, i) => {
+    const txns = getMonthTransactions(state.transactions, viewYear, i + 1);
     const income = txns.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
     const expense = txns.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
     const hasTxns = txns.length > 0;
@@ -55,7 +55,7 @@ export default function MonthSelector() {
     return viewYear === now.getFullYear() && m === now.getMonth();
   };
 
-  const isSelected = (m: number) => viewYear === selectedYear && m === selectedMonth;
+  const isSelected = (m: number) => viewYear === selectedYear && m + 1 === selectedMonth;
 
   const fmt = (n: number) => {
     if (n >= 100000) return `${(n / 100000).toFixed(1)}L`;
@@ -75,7 +75,7 @@ export default function MonthSelector() {
           onClick={goToday}
           className="text-sm font-semibold text-foreground hover:text-primary transition-colors"
         >
-          {MONTH_NAMES[selectedMonth]}
+          {MONTH_NAMES[selectedMonth - 1]}
         </button>
 
         {/* Year — click to open YearView */}

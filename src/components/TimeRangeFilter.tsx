@@ -59,8 +59,8 @@ export function getTransactionsForRange(
 
   const result: Transaction[] = [];
   for (let i = months - 1; i >= 0; i--) {
-    const d = new Date(selectedYear, selectedMonth - i, 1);
-    result.push(...getMonthTransactions(allTxns, d.getFullYear(), d.getMonth()));
+    const d = new Date(selectedYear, selectedMonth - 1 - i, 1);
+    result.push(...getMonthTransactions(allTxns, d.getFullYear(), d.getMonth() + 1));
   }
   return result;
 }

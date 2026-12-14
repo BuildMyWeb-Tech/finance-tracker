@@ -301,7 +301,7 @@ export default function PersonWisePage() {
         <MonthSelector />
       </div>
       <p className="text-xs text-muted-foreground -mt-2">
-        {MONTH_NAMES[selectedMonth]} {selectedYear}
+        {MONTH_NAMES[selectedMonth - 1]} {selectedYear}
       </p>
 
       {/* Top earner / top spender chips */}

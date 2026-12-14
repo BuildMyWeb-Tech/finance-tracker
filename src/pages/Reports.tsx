@@ -106,8 +106,8 @@ export default function Reports() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [realBalances, state.transactions, state.accountBalances, selectedYear, selectedMonth]);
 
-  const prevMonth  = selectedMonth === 0 ? 11 : selectedMonth - 1;
-  const prevYear   = selectedMonth === 0 ? selectedYear - 1 : selectedYear;
+  const prevMonth  = selectedMonth === 1 ? 12 : selectedMonth - 1;
+  const prevYear   = selectedMonth === 1 ? selectedYear - 1 : selectedYear;
   const prevTotals = getTotalBalance(state.transactions, prevYear, prevMonth, state.initialBalances, state.accountBalances);
   const diff       = overallClosing - prevTotals.closing;
 
@@ -260,7 +260,7 @@ export default function Reports() {
       </div>
 
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <p className="text-sm text-muted-foreground">{MONTH_NAMES[selectedMonth]} {selectedYear}</p>
+        <p className="text-sm text-muted-foreground">{MONTH_NAMES[selectedMonth - 1]} {selectedYear}</p>
         <DataControls year={selectedYear} month={selectedMonth} />
       </div>
 

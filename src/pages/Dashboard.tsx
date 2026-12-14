@@ -47,7 +47,7 @@ export default function Dashboard() {
         <div>
           <h1 className="text-xl font-bold tracking-tight">Finance Tracker</h1>
           <p className="text-[11px] text-muted-foreground mt-0.5">
-            {MONTH_NAMES[selectedMonth]} {selectedYear}
+            {MONTH_NAMES[selectedMonth - 1]} {selectedYear}
           </p>
         </div>
         <MonthSelector />
