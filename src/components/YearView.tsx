@@ -27,7 +27,8 @@ export default function YearView({ open, onClose, initialYear }: YearViewProps) 
 
   // Compute all 12 month summaries for the view year
   const monthSummaries = useMemo(() => {
-    return Array.from({ length: 12 }, (_, m) => {
+    return Array.from({ length: 12 }, (_, i) => {
+      const m = i + 1;
       const txns = getMonthTransactions(state.transactions, viewYear, m);
       const income  = rc(txns.filter(t => t.type === 'income' ).reduce((s, t) => rc(s + t.amount), 0));
       const expense = rc(txns.filter(t => t.type === 'expense').reduce((s, t) => rc(s + t.amount), 0));
