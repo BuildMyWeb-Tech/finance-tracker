@@ -306,7 +306,7 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-w-md mx-auto max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-lg mx-auto max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Add Transaction</DialogTitle>
         </DialogHeader>

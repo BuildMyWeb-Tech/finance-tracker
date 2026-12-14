@@ -83,7 +83,7 @@ function TxnDialog({ open, onClose, initial, mode, onSave }: {
 
   return (
     <Dialog open={open} onOpenChange={v => { if (!v) onClose(); }}>
-      <DialogContent className="max-w-md mx-auto max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-lg mx-auto max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {mode === 'edit' ? '✏️ Edit Transaction' : '📋 Copy Transaction'}
@@ -101,29 +101,15 @@ function TxnDialog({ open, onClose, initial, mode, onSave }: {
               ))}
             </div>
           </div>
-          {/* Classification */}
-          <div>
-            <Label className="text-xs">Classification</Label>
-            <div className="grid grid-cols-2 gap-2 mt-1">
-              {transactionGroups.map(g => (
-                <Button key={g.id} size="sm" variant={form.homeOrDebt === g.id ? 'default' : 'outline'}
-                  onClick={() => setForm(f => ({ ...f, homeOrDebt: g.id, category: '' }))}>
-                  {g.emoji} {g.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-          {/* Copy date mode picker */}
-          {mode === 'copy' && (
+          {/* Classification — only show when more than one group */}
+          {transactionGroups.length > 1 && (
             <div>
-              <Label className="text-xs">Copy Date</Label>
-              <div className="grid grid-cols-3 gap-1.5 mt-1">
-                {(['same', 'today', 'custom'] as const).map(m => (
-                  <Button key={m} size="sm"
-                    variant={copyDateMode === m ? 'default' : 'outline'}
-                    className="text-xs capitalize"
-                    onClick={() => updateCopyDateMode(m)}>
-                    {m === 'same' ? `Same (${initial.date.slice(5)})` : m === 'today' ? `Today (${today.slice(5)})` : 'Custom'}
+              <Label className="text-xs">Classification</Label>
+              <div className="grid grid-cols-2 gap-2 mt-1">
+                {transactionGroups.map(g => (
+                  <Button key={g.id} size="sm" variant={form.homeOrDebt === g.id ? 'default' : 'outline'}
+                    onClick={() => setForm(f => ({ ...f, homeOrDebt: g.id, category: '' }))}>
+                    {g.emoji} {g.label}
                   </Button>
                 ))}
               </div>
@@ -135,7 +121,7 @@ function TxnDialog({ open, onClose, initial, mode, onSave }: {
             <div>
               <Label className="text-xs">Date</Label>
               <Input type="date" value={form.date}
-                onChange={e => { setForm(f => ({ ...f, date: e.target.value })); if (mode === 'copy') updateCopyDateMode('custom'); }}
+                onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
                 className="mt-1" />
             </div>
             <div>
@@ -145,25 +131,29 @@ function TxnDialog({ open, onClose, initial, mode, onSave }: {
                 className="mt-1" />
             </div>
           </div>
-          {/* Person */}
-          <div>
-            <Label className="text-xs">Person</Label>
-            <Select value={form.person}
-              onValueChange={v => setForm(f => ({ ...f, person: v, accountId: '', transferTo: undefined, transferToAccountId: undefined }))}>
-              <SelectTrigger className="mt-1"><SelectValue placeholder="Person" /></SelectTrigger>
-              <SelectContent>{persons.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-          {/* Account */}
-          {form.person && personAccounts.length > 0 && (
+          {/* Person + Account in 2-col row */}
+          <div className="grid grid-cols-2 gap-2">
             <div>
-              <Label className="text-xs">Account</Label>
-              <Select value={form.accountId || ''} onValueChange={v => setForm(f => ({ ...f, accountId: v }))}>
-                <SelectTrigger className="mt-1"><SelectValue placeholder="Select account" /></SelectTrigger>
-                <SelectContent>{personAccounts.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent>
+              <Label className="text-xs">Person</Label>
+              <Select value={form.person}
+                onValueChange={v => setForm(f => ({ ...f, person: v, accountId: '', transferTo: undefined, transferToAccountId: undefined }))}>
+                <SelectTrigger className="mt-1"><SelectValue placeholder="Person" /></SelectTrigger>
+                <SelectContent>{persons.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
               </Select>
             </div>
-          )}
+            {form.person && personAccounts.length > 0 && (
+              <div>
+                <Label className="text-xs">Account</Label>
+                <Select value={form.accountId || ''} onValueChange={v => {
+                  const acct = personAccounts.find(a => a.id === v);
+                  setForm(f => ({ ...f, accountId: v, paymentMode: acct?.type === 'cash' ? 'cash' : 'bank' }));
+                }}>
+                  <SelectTrigger className="mt-1"><SelectValue placeholder="Account" /></SelectTrigger>
+                  <SelectContent>{personAccounts.map(a => <SelectItem key={a.id} value={a.id}>{a.type === 'cash' ? '💵' : '🏦'} {a.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
           {/* Transfer or Category */}
           {form.type === 'transfer' ? (
             <>
