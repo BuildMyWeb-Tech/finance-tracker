@@ -244,13 +244,13 @@ function TxnCard({ t, fmt, accounts, onEdit, onCopy, onDelete }: {
             {t.type === 'transfer' ? '↔' : t.type === 'income' ? '↑' : '↓'}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-foreground truncate">
+            {t.notes && <p className="text-sm font-semibold text-foreground truncate">{t.notes}</p>}
+            <p className={cn('text-xs text-muted-foreground truncate', t.notes ? 'mt-0.5' : 'text-sm font-semibold text-foreground')}>
               {t.type === 'transfer' ? `Transfer → ${t.transferTo}` : t.category}
               {t.homeOrDebt === 'debt' && (
                 <span className="ml-1.5 text-[9px] bg-amber-500/20 text-amber-500 rounded px-1 py-0.5 font-bold">DEBT</span>
               )}
             </p>
-            {t.notes && <p className="text-xs text-muted-foreground truncate mt-0.5">{t.notes}</p>}
           </div>
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">
@@ -426,7 +426,7 @@ export default function Transactions() {
         </div>
       </div>
 
-      {/* Search + Filter toggle — on desktop also shows type chips inline */}
+      {/* Search row — mobile: search + toggle; desktop: search + 4 type chips + toggle */}
       <div className="flex gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -437,7 +437,7 @@ export default function Transactions() {
             className="pl-9 h-9 text-sm"
           />
         </div>
-        {/* Type chips — hidden on mobile, visible on desktop */}
+        {/* Type chips inline — desktop only */}
         <div className="hidden lg:flex gap-1.5 shrink-0">
           {[
             { v: 'all', label: 'All' },
@@ -456,10 +456,11 @@ export default function Transactions() {
             </button>
           ))}
         </div>
+        {/* Filter toggle — mobile only */}
         <button
           onClick={() => setFiltersOpen(o => !o)}
           className={cn(
-            'h-9 w-9 rounded-xl flex items-center justify-center transition-all shrink-0 border',
+            'lg:hidden h-9 w-9 rounded-xl flex items-center justify-center transition-all shrink-0 border',
             filtersOpen || hasActiveFilters
               ? 'bg-[#C9A84C]/15 border-[#C9A84C]/40 text-[#C9A84C]'
               : 'bg-muted/30 border-border/40 text-muted-foreground hover:text-foreground',
@@ -480,32 +481,60 @@ export default function Transactions() {
           { v: 'expense', label: 'Expense' },
           { v: 'transfer', label: 'Transfer' },
         ].map(({ v, label }) => (
-          <button
-            key={v}
-            onClick={() => { setFilterType(v); resetPage(); }}
+          <button key={v} onClick={() => { setFilterType(v); resetPage(); }}
             className={cn(
               'shrink-0 px-3 py-1 rounded-full text-xs font-medium transition-all border',
               filterType === v
                 ? 'bg-[#C9A84C]/15 border-[#C9A84C]/40 text-[#C9A84C]'
                 : 'bg-muted/20 border-border/30 text-muted-foreground hover:text-foreground',
-            )}
-          >
+            )}>
             {label}
           </button>
         ))}
         {hasActiveFilters && (
-          <button
-            onClick={clearAllFilters}
-            className="shrink-0 px-3 py-1 rounded-full text-xs font-medium border border-rose-500/30 bg-rose-500/10 text-rose-400"
-          >
+          <button onClick={clearAllFilters}
+            className="shrink-0 px-3 py-1 rounded-full text-xs font-medium border border-rose-500/30 bg-rose-500/10 text-rose-400">
             Clear
           </button>
         )}
       </div>
 
-      {/* Expanded filter panel */}
+      {/* Desktop: always-visible 4 filters in one row */}
+      <div className="hidden lg:flex gap-2">
+        <Select value={filterPerson} onValueChange={v => { setFilterPerson(v); setFilterAccount('all'); resetPage(); }}>
+          <SelectTrigger className="flex-1 h-8 text-xs"><SelectValue placeholder="All Persons" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Persons</SelectItem>
+            {persons.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterCategory} onValueChange={v => { setFilterCategory(v); resetPage(); }}>
+          <SelectTrigger className="flex-1 h-8 text-xs"><SelectValue placeholder="All Categories" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Categories</SelectItem>
+            {categoryOptions.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterAccount} onValueChange={v => { setFilterAccount(v); resetPage(); }}>
+          <SelectTrigger className="flex-1 h-8 text-xs"><SelectValue placeholder="All Accounts" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Accounts</SelectItem>
+            {accountOptions.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Input type="date" value={filterDate} onChange={e => { setFilterDate(e.target.value); resetPage(); }}
+          className="flex-1 h-8 text-xs" />
+        {hasActiveFilters && (
+          <button onClick={clearAllFilters}
+            className="shrink-0 px-3 h-8 rounded-lg text-xs font-medium border border-rose-500/30 bg-rose-500/10 text-rose-400">
+            Clear
+          </button>
+        )}
+      </div>
+
+      {/* Mobile: collapsible filter panel */}
       {filtersOpen && (
-        <div className="surface rounded-2xl p-3 space-y-2 animate-fade-in">
+        <div className="lg:hidden surface rounded-2xl p-3 space-y-2 animate-fade-in">
           <div className="flex gap-2">
             <Select value={filterPerson} onValueChange={v => { setFilterPerson(v); setFilterAccount('all'); resetPage(); }}>
               <SelectTrigger className="flex-1 h-8 text-xs"><SelectValue placeholder="Person" /></SelectTrigger>
