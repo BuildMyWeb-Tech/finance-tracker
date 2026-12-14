@@ -120,9 +120,15 @@ function TxnDialog({ open, onClose, initial, mode, onSave }: {
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label className="text-xs">Date</Label>
-              <Input type="date" value={form.date}
-                onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-                className="mt-1" />
+              <div className="flex items-center gap-1 mt-1">
+                <button type="button"
+                  onClick={() => setForm(f => { const d = new Date(f.date!); d.setDate(d.getDate() - 1); return { ...f, date: d.toISOString().split('T')[0] }; })}
+                  className="h-9 w-7 shrink-0 rounded-lg border border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:border-primary/50 flex items-center justify-center text-sm font-bold">−</button>
+                <Input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} className="flex-1 min-w-0" />
+                <button type="button"
+                  onClick={() => setForm(f => { const d = new Date(f.date!); d.setDate(d.getDate() + 1); return { ...f, date: d.toISOString().split('T')[0] }; })}
+                  className="h-9 w-7 shrink-0 rounded-lg border border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:border-primary/50 flex items-center justify-center text-sm font-bold">+</button>
+              </div>
             </div>
             <div>
               <Label className="text-xs">Amount (₹)</Label>
@@ -370,7 +376,7 @@ export default function Transactions() {
     if (!editTarget) return;
     const d = new Date(fields.date || editTarget.date);
     const amount = Math.abs(Number(fields.amount ?? editTarget.amount));
-    updateTransaction({ ...editTarget, ...fields, amount, year: d.getFullYear(), month: d.getMonth() });
+    updateTransaction({ ...editTarget, ...fields, amount, year: d.getFullYear(), month: d.getMonth() + 1 });
     toast.success('Transaction updated');
   };
 
@@ -420,7 +426,7 @@ export default function Transactions() {
         </div>
       </div>
 
-      {/* Search + Filter toggle */}
+      {/* Search + Filter toggle — on desktop also shows type chips inline */}
       <div className="flex gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -430,6 +436,25 @@ export default function Transactions() {
             onChange={e => { setSearch(e.target.value); resetPage(); }}
             className="pl-9 h-9 text-sm"
           />
+        </div>
+        {/* Type chips — hidden on mobile, visible on desktop */}
+        <div className="hidden lg:flex gap-1.5 shrink-0">
+          {[
+            { v: 'all', label: 'All' },
+            { v: 'income', label: 'Income' },
+            { v: 'expense', label: 'Expense' },
+            { v: 'transfer', label: 'Transfer' },
+          ].map(({ v, label }) => (
+            <button key={v} onClick={() => { setFilterType(v); resetPage(); }}
+              className={cn(
+                'px-3 py-1 rounded-full text-xs font-medium transition-all border h-9',
+                filterType === v
+                  ? 'bg-[#C9A84C]/15 border-[#C9A84C]/40 text-[#C9A84C]'
+                  : 'bg-muted/20 border-border/30 text-muted-foreground hover:text-foreground',
+              )}>
+              {label}
+            </button>
+          ))}
         </div>
         <button
           onClick={() => setFiltersOpen(o => !o)}
@@ -447,8 +472,8 @@ export default function Transactions() {
         </button>
       </div>
 
-      {/* Quick type filter chips */}
-      <div className="flex gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+      {/* Quick type filter chips — mobile only */}
+      <div className="flex lg:hidden gap-2 overflow-x-auto pb-0.5 no-scrollbar">
         {[
           { v: 'all', label: 'All' },
           { v: 'income', label: 'Income' },

@@ -491,11 +491,15 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
             </div>
             <div>
               <Label>Date *</Label>
-              <Input
-                type="date"
-                value={form.date}
-                onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-              />
+              <div className="flex items-center gap-1">
+                <button type="button"
+                  onClick={() => setForm(f => { const d = new Date(f.date); d.setDate(d.getDate() - 1); return { ...f, date: d.toISOString().split('T')[0] }; })}
+                  className="h-9 w-7 shrink-0 rounded-lg border border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:border-primary/50 flex items-center justify-center text-sm font-bold">−</button>
+                <Input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} className="flex-1 min-w-0" />
+                <button type="button"
+                  onClick={() => setForm(f => { const d = new Date(f.date); d.setDate(d.getDate() + 1); return { ...f, date: d.toISOString().split('T')[0] }; })}
+                  className="h-9 w-7 shrink-0 rounded-lg border border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:border-primary/50 flex items-center justify-center text-sm font-bold">+</button>
+              </div>
             </div>
           </div>
 
