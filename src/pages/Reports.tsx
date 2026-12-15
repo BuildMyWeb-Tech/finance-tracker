@@ -5,14 +5,10 @@ import {
   getTotalBalance, getGroupSummary, getMonthTransactions,
   getAccountBalance, rc,
 } from '@/lib/financial-store';
-import {
-  MONTH_NAMES,
-  HOME_INCOME_CATEGORIES, DEBT_INCOME_CATEGORIES, DEBT_EXPENSE_CATEGORIES,
-} from '@/lib/types';
 import MonthSelector from '@/components/MonthSelector';
-import TransactionForm from '@/components/TransactionForm';
 import DataControls from '@/components/DataControls';
 import OverspendAnalytics from '@/components/OverspendAnalytics';
+import AnalyticsCharts from '@/components/AnalyticsCharts';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,7 +23,7 @@ type ReportTab = 'summary' | 'analytics';
 
 // Grid column layout — shared by header + every row so alignment is pixel-perfect
 // [account-name] [opening] [closing] [real-bal] [diff]
-const COL_GRID = 'grid grid-cols-[1fr_68px_68px_78px_60px] gap-x-2 items-center';
+const COL_GRID = 'grid grid-cols-[1fr_56px_56px_62px_48px] gap-x-1 items-center';
 
 export default function Reports() {
   const { state, selectedYear, selectedMonth, setRealBalance, isSyncing } = useFinance();
@@ -259,10 +255,7 @@ export default function Reports() {
         <MonthSelector />
       </div>
 
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <p className="text-sm text-muted-foreground">{MONTH_NAMES[selectedMonth - 1]} {selectedYear}</p>
-        <DataControls year={selectedYear} month={selectedMonth} />
-      </div>
+      <DataControls year={selectedYear} month={selectedMonth} />
 
       {/* Sync indicator */}
       {isSyncing && (
@@ -292,7 +285,12 @@ export default function Reports() {
         ))}
       </div>
 
-      {activeTab === 'analytics' ? <OverspendAnalytics /> : (
+      {activeTab === 'analytics' ? (
+        <>
+          <OverspendAnalytics />
+          <AnalyticsCharts />
+        </>
+      ) : (
         <>
           {/* ── Balance Flow ───────────────────────────────────────────────── */}
           <div className="glass-card rounded-xl overflow-hidden inline-block w-full max-w-xs">
@@ -416,21 +414,10 @@ export default function Reports() {
 
           {/* ── Account Balances table ─────────────────────────────────────── */}
           <div className="glass-card rounded-xl p-4">
-            <h2 className="text-sm font-semibold mb-0.5">Account Balances</h2>
-            <p className="text-[10px] text-muted-foreground mb-3 leading-relaxed">
-              Tap <span className="font-medium text-foreground/60">Real Bal</span> to enter the actual physical
-              amount — saves to cloud ☁️. <span className="font-medium">Diff = Real − System closing.</span>{' '}
-              Totals appear once all accounts in the group have a real balance set.
-            </p>
+            <h2 className="text-sm font-semibold mb-2">Account Balances</h2>
 
-            {/* Scroll hint for mobile */}
-            <div className="flex items-center gap-1 mb-2 sm:hidden">
-              <span className="text-[10px] text-muted-foreground italic">← Scroll to see all columns →</span>
-            </div>
-
-            {/* Horizontally scrollable wrapper */}
-            <div className="overflow-x-auto -mx-4 px-4">
-              <div className="min-w-[400px]">
+            <div className="overflow-x-auto -mx-2 px-2">
+              <div className="min-w-[320px]">
 
                 {/* Column headers */}
                 <div className={cn(
@@ -581,7 +568,6 @@ export default function Reports() {
         </>
       )}
 
-      <TransactionForm />
     </div>
   );
 }

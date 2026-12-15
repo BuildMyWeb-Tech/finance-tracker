@@ -74,22 +74,22 @@ function IncomeRow({
     <div className={cn('rounded-xl', actual === 0 ? 'opacity-70' : '')}>
       {/* Main row */}
       <button
-        className="w-full flex items-center gap-2 py-2.5 px-3 rounded-xl text-xs hover:bg-muted/20 transition-colors text-left"
+        className="w-full flex items-center gap-1 py-2 px-2 rounded-xl text-[10px] hover:bg-muted/20 transition-colors text-left"
         onClick={() => transactions.length > 0 && setExpanded(o => !o)}
       >
-        <span className="flex-1 font-medium text-foreground truncate min-w-0">{category}
+        <span className="flex-1 font-medium text-foreground truncate min-w-0 text-xs">{category}
           {transactions.length > 0 && (
-            <span className="ml-1.5 text-[9px] bg-muted/80 text-muted-foreground rounded px-1 py-0.5">
+            <span className="ml-1 text-[9px] bg-muted/80 text-muted-foreground rounded px-1 py-0.5">
               {transactions.length}
             </span>
           )}
         </span>
 
         {/* Expected — editable */}
-        <div className="w-24 text-right shrink-0" onClick={e => e.stopPropagation()}>
+        <div className="w-16 text-right shrink-0" onClick={e => e.stopPropagation()}>
           {editing ? (
-            <div className="flex items-center gap-1 justify-end">
-              <Input type="number" className="h-6 w-20 text-xs px-1" value={val}
+            <div className="flex items-center gap-0.5 justify-end">
+              <Input type="number" className="h-6 w-16 text-[10px] px-1" value={val}
                 onChange={e => setVal(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEditing(false); }}
                 autoFocus />
@@ -98,7 +98,7 @@ function IncomeRow({
             </div>
           ) : (
             <button
-              className="flex items-center gap-1 justify-end w-full hover:text-primary group"
+              className="flex items-center gap-0.5 justify-end w-full hover:text-primary group"
               onClick={() => { setVal(String(expected)); setEditing(true); }}>
               <span className="text-muted-foreground tabular-nums">{fmt(expected)}</span>
               <Pencil className="h-2.5 w-2.5 opacity-0 group-hover:opacity-60" />
@@ -106,11 +106,11 @@ function IncomeRow({
           )}
         </div>
 
-        <span className={cn('w-20 text-right font-semibold shrink-0 tabular-nums',
+        <span className={cn('w-14 text-right font-semibold shrink-0 tabular-nums',
           actual > 0 ? 'text-success' : 'text-muted-foreground')}>
           {fmt(actual)}
         </span>
-        <span className={cn('w-20 text-right font-bold shrink-0 tabular-nums',
+        <span className={cn('w-14 text-right font-bold shrink-0 tabular-nums',
           balance > 0 ? 'text-warning' : balance < 0 ? 'text-success' : 'text-muted-foreground')}>
           {balance > 0 ? `-${fmt(Math.abs(balance))}` : balance < 0 ? `+${fmt(Math.abs(balance))}` : '—'}
         </span>
@@ -217,11 +217,11 @@ export default function IncomePage() {
   const fmt = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
   const TableHeader = () => (
-    <div className="flex items-center gap-2 py-2 px-3 text-xs font-semibold text-muted-foreground border-b border-border/40 mb-1">
+    <div className="flex items-center gap-1 py-2 px-2 text-[10px] font-semibold text-muted-foreground border-b border-border/40 mb-1">
       <span className="flex-1 min-w-0">Source</span>
-      <span className="w-24 text-right shrink-0">Expected</span>
-      <span className="w-20 text-right shrink-0">Actual</span>
-      <span className="w-20 text-right shrink-0">Balance</span>
+      <span className="w-16 text-right shrink-0">Expected</span>
+      <span className="w-14 text-right shrink-0">Actual</span>
+      <span className="w-14 text-right shrink-0">Balance</span>
       <span className="w-4 shrink-0" />
     </div>
   );
@@ -229,11 +229,11 @@ export default function IncomePage() {
   const SectionTotal = ({ label, expected, actual, balance, colorCls }: {
     label: string; expected: number; actual: number; balance: number; colorCls: string;
   }) => (
-    <div className={cn('flex items-center gap-2 py-2 px-3 rounded-xl text-xs font-bold mt-1', colorCls)}>
-      <span className="flex-1 min-w-0">{label}</span>
-      <span className="w-24 text-right shrink-0 tabular-nums">{fmt(expected)}</span>
-      <span className="w-20 text-right shrink-0 tabular-nums">{fmt(actual)}</span>
-      <span className="w-20 text-right shrink-0 tabular-nums">
+    <div className={cn('flex items-center gap-1 py-2 px-2 rounded-xl text-[10px] font-bold mt-1', colorCls)}>
+      <span className="flex-1 min-w-0 text-xs">{label}</span>
+      <span className="w-16 text-right shrink-0 tabular-nums">{fmt(expected)}</span>
+      <span className="w-14 text-right shrink-0 tabular-nums">{fmt(actual)}</span>
+      <span className="w-14 text-right shrink-0 tabular-nums">
         {balance > 0 ? `-${fmt(balance)}` : balance < 0 ? `+${fmt(Math.abs(balance))}` : '—'}
       </span>
       <span className="w-4 shrink-0" />
@@ -286,7 +286,7 @@ export default function IncomePage() {
 
       {/* ── DYNAMIC GROUP INCOME TABLES ── */}
       {groupTotals.map(({ group: g, cats, totalExpected, totalActual, balance }) => (
-        <div key={g.id} className="glass-card rounded-xl p-4 overflow-x-auto">
+        <div key={g.id} className="glass-card rounded-xl p-3">
           <div className="flex items-center gap-2 mb-3">
             <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 text-base">
               {g.emoji}
@@ -294,7 +294,7 @@ export default function IncomePage() {
             <h2 className="text-sm font-semibold text-foreground">{g.label} Income</h2>
             <span className="text-[10px] text-muted-foreground ml-auto">Tap row to expand</span>
           </div>
-          <div className="min-w-[380px]">
+          <div>
             <TableHeader />
             {cats.length === 0 ? (
               <p className="text-xs text-muted-foreground py-3 text-center">

@@ -51,7 +51,7 @@ function defaultSummaryConfig(): SummaryConfig {
 function LabelCell({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <td className={cn(
-      'sticky left-0 z-10 px-3 py-2 text-xs font-medium whitespace-nowrap bg-card border-r border-border/20',
+      'sticky left-0 z-10 px-2 py-1.5 text-[10px] font-medium whitespace-nowrap bg-card border-r border-border/20',
       className,
     )}>
       {children}
@@ -62,7 +62,7 @@ function LabelCell({ children, className }: { children: React.ReactNode; classNa
 function NumCell({ value, color, bold }: { value: number; color?: string; bold?: boolean }) {
   return (
     <td className={cn(
-      'px-3 py-2 text-right text-xs tabular-nums whitespace-nowrap',
+      'px-2 py-1.5 text-right text-[10px] tabular-nums whitespace-nowrap',
       bold && 'font-bold',
       color,
     )}>
@@ -74,7 +74,7 @@ function NumCell({ value, color, bold }: { value: number; color?: string; bold?:
 function AvgCell({ value, color, bold }: { value: number; color?: string; bold?: boolean }) {
   return (
     <td className={cn(
-      'px-3 py-2 text-right text-xs tabular-nums whitespace-nowrap bg-primary/5',
+      'px-2 py-1.5 text-right text-[10px] tabular-nums whitespace-nowrap bg-primary/5',
       bold && 'font-bold',
       color,
     )}>
@@ -86,7 +86,7 @@ function AvgCell({ value, color, bold }: { value: number; color?: string; bold?:
 function TotalCell({ value, color, bold }: { value: number; color?: string; bold?: boolean }) {
   return (
     <td className={cn(
-      'px-3 py-2 text-right text-xs tabular-nums whitespace-nowrap bg-muted/20',
+      'px-2 py-1.5 text-right text-[10px] tabular-nums whitespace-nowrap bg-muted/20',
       bold && 'font-bold',
       color,
     )}>
@@ -248,17 +248,17 @@ export default function SummaryPage() {
 
       {/* ── Table ── */}
       <div className="overflow-x-auto rounded-xl border border-border/40 bg-card shadow-sm">
-        <table className="w-full border-collapse text-xs min-w-max">
+        <table className="w-full border-collapse text-[10px] min-w-max">
           <thead>
             <tr className="bg-muted/30">
-              <th className="sticky left-0 z-20 px-3 py-2 text-left text-xs font-semibold text-muted-foreground bg-muted/40 min-w-[140px]" />
+              <th className="sticky left-0 z-20 px-2 py-1.5 text-left text-[10px] font-semibold text-muted-foreground bg-muted/40 min-w-[100px]" />
               {activeMonths.map(m => (
-                <th key={m} className="px-3 py-2 text-right text-xs font-semibold text-muted-foreground min-w-[72px]">
+                <th key={m} className="px-2 py-1.5 text-right text-[10px] font-semibold text-muted-foreground min-w-[52px]">
                   {MONTH_NAMES[m - 1].slice(0, 3)}
                 </th>
               ))}
-              <th className="px-3 py-2 text-right text-xs font-semibold text-primary/70 bg-primary/5 min-w-[68px]">Avg</th>
-              <th className="px-3 py-2 text-right text-xs font-semibold text-muted-foreground bg-muted/20 min-w-[72px]">Total</th>
+              <th className="px-2 py-1.5 text-right text-[10px] font-semibold text-primary/70 bg-primary/5 min-w-[52px]">Avg</th>
+              <th className="px-2 py-1.5 text-right text-[10px] font-semibold text-muted-foreground bg-muted/20 min-w-[52px]">Total</th>
             </tr>
           </thead>
           <tbody>

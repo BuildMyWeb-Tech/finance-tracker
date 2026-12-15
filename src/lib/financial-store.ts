@@ -536,7 +536,9 @@ export function getOverspendCategories(
     ? homeExpenseCategories
     : EXPENSE_CATEGORIES; // fallback only if nothing configured
   return cats.map(cat => {
-    const budget    = getBudgetForCategory(budgets, cat, year, month);
+    // Only use explicitly-set budgets — never DEFAULT_BUDGETS fallback
+    const explicitEntry = budgets.find(b => b.category === cat && b.year === year && b.month === month);
+    const budget    = explicitEntry ? explicitEntry.amount : 0;
     const actual    = spending[cat] || 0;
     const remaining = rc(budget - actual);
     const percent   = budget > 0 ? Math.round((actual / budget) * 100) : 0;

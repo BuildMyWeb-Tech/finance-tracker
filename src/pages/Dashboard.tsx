@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useFinance } from '@/contexts/FinanceContext';
 import { useAppData } from '@/hooks/useAppData';
 import {
-  getTotalBalance, getAccountBalance, getGroupSummary, getOverspendCategories,
+  getTotalBalance, getAccountBalance, getOverspendCategories,
 } from '@/lib/financial-store';
 import { MONTH_NAMES } from '@/lib/types';
 import MonthSelector from '@/components/MonthSelector';
@@ -12,13 +12,12 @@ import { cn } from '@/lib/utils';
 
 export default function Dashboard() {
   const { state, selectedYear, selectedMonth } = useFinance();
-  const { transactionGroups, accounts } = useAppData();
+  const { accounts } = useAppData();
 
   const totals = getTotalBalance(
     state.transactions, selectedYear, selectedMonth,
     state.initialBalances, state.accountBalances,
   );
-  const groupSummary = getGroupSummary(state.transactions, selectedYear, selectedMonth, transactionGroups);
 
   const expenseCats = (state.expenseSources ?? []).map(s => s.name);
   const topOverspend = getOverspendCategories(state.transactions, state.budgets, selectedYear, selectedMonth, expenseCats)
@@ -83,12 +82,12 @@ export default function Dashboard() {
         {/* Income */}
         <div className="surface p-4 rounded-2xl">
           <div className="flex items-center gap-2 mb-2">
-            <div className="w-7 h-7 rounded-lg bg-emerald-500/15 flex items-center justify-center">
-              <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+            <div className="w-7 h-7 rounded-lg bg-[#C9A84C]/15 flex items-center justify-center">
+              <TrendingUp className="h-3.5 w-3.5 text-[#C9A84C]" />
             </div>
             <span className="text-[11px] font-medium text-muted-foreground">Income</span>
           </div>
-          <p className="text-lg font-bold text-emerald-400 tabular-nums">{fmt(totals.income)}</p>
+          <p className="text-lg font-bold text-[#C9A84C] tabular-nums">{fmt(totals.income)}</p>
         </div>
 
         {/* Expenses */}
@@ -119,12 +118,12 @@ export default function Dashboard() {
           : Math.ceil((new Date(today2.getFullYear(), today2.getMonth() + 1, paydayDay).getTime() - today2.getTime()) / 86400000);
         const safe = Math.max(0, Math.floor(rem / Math.max(1, daysLeft)));
         return (
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0d2218] to-[#0a1a10] border border-emerald-500/20 p-4">
-            <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-emerald-500/10 blur-xl" />
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1e1608] to-[#120e04] border border-[#C9A84C]/20 p-4">
+            <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-[#C9A84C]/10 blur-xl" />
             <div className="relative flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-semibold text-emerald-400/70 uppercase tracking-widest mb-0.5">Safe to spend today</p>
-                <p className="text-2xl font-bold text-emerald-300 tabular-nums">{fmt(safe)}</p>
+                <p className="text-[10px] font-semibold text-[#C9A84C]/70 uppercase tracking-widest mb-0.5">Safe to spend today</p>
+                <p className="text-2xl font-bold text-[#C9A84C] tabular-nums">{fmt(safe)}</p>
                 <p className="text-[10px] text-white/35 mt-1">{fmt(rem)} left · {daysLeft}d to payday</p>
               </div>
               <div className="text-right shrink-0">
@@ -143,7 +142,7 @@ export default function Dashboard() {
           <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-0.5">Savings Rate</p>
           <p className={cn(
             'text-3xl font-bold tabular-nums',
-            savingsRate >= 20 ? 'text-emerald-400' : savingsRate >= 0 ? 'text-amber-400' : 'text-rose-400',
+            savingsRate >= 20 ? 'text-[#C9A84C]' : savingsRate >= 0 ? 'text-amber-400' : 'text-rose-400',
           )}>
             {savingsRate}%
           </p>
@@ -153,7 +152,7 @@ export default function Dashboard() {
             value={Math.max(0, Math.min(savingsRate, 100))}
             className={cn(
               'h-2.5 rounded-full',
-              savingsRate >= 20 ? '[&>div]:bg-emerald-400' :
+              savingsRate >= 20 ? '[&>div]:bg-[#C9A84C]' :
               savingsRate >= 0  ? '[&>div]:bg-amber-400' : '[&>div]:bg-rose-400',
             )}
           />
@@ -163,31 +162,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Group breakdown */}
-      <div className="surface rounded-2xl overflow-hidden">
-        <div className="px-4 pt-4 pb-3 border-b border-border/30">
-          <h2 className="text-sm font-semibold">Monthly Breakdown</h2>
-        </div>
-        <div className="p-3 space-y-2">
-          {groupSummary.map(({ group: g, income, expense, balance }) => (
-            <div key={g.id} className="rounded-xl bg-muted/20 p-3">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-base">{g.emoji}</span>
-                  <span className="text-xs font-semibold">{g.label}</span>
-                </div>
-                <span className={cn('text-sm font-bold', balance >= 0 ? 'text-emerald-400' : 'text-rose-400')}>
-                  {balance >= 0 ? '+' : '-'}{fmt(balance)}
-                </span>
-              </div>
-              <div className="flex gap-3 text-xs">
-                <span className="text-muted-foreground">In <span className="text-emerald-400 font-medium">{fmt(income)}</span></span>
-                <span className="text-muted-foreground">Out <span className="text-rose-400 font-medium">{fmt(expense)}</span></span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
 
 
       {/* ── Issues Panel ── */}
