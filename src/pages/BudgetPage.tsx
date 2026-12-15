@@ -15,10 +15,9 @@ import { Progress } from '@/components/ui/progress';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import { Pencil, Check, X, AlertTriangle, CheckCircle, AlertCircle, ChevronDown, ChevronUp, BarChart2 } from 'lucide-react';
+import { Pencil, Check, X, AlertTriangle, CheckCircle, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import type { Transaction } from '@/lib/types';
 import TimeRangeFilter, { TimeRange, getTransactionsForRange } from '@/components/TimeRangeFilter';
-import AnalyticsCharts from '@/components/AnalyticsCharts';
 import { LineChart, Line, ResponsiveContainer, Tooltip } from 'recharts';
 
 // ── Mini transaction row ─────────────────────────────────────────────────────
@@ -52,7 +51,6 @@ export default function BudgetPage() {
   const { state, selectedYear, selectedMonth, setBudget } = useFinance();
   const [timeRange, setTimeRange] = useState<TimeRange>('monthly');
   const [usageExpanded, setUsageExpanded] = useState(false);
-  const [showAnalytics, setShowAnalytics] = useState(false);
   const alertedRef = useRef<Set<string>>(new Set());
 
   const { transactionGroups, expenseCategoriesByGroup } = useAppData();
@@ -294,27 +292,6 @@ export default function BudgetPage() {
         )}
       </div>
 
-      {/* Analytics toggle */}
-      <div className="px-2">
-        <button
-          onClick={() => setShowAnalytics(o => !o)}
-          className={cn(
-            'w-full rounded-xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-center gap-2 transition-all',
-            showAnalytics
-              ? 'bg-primary/10 border-primary/30 text-primary'
-              : 'border-border/40 text-muted-foreground hover:border-primary/30 hover:text-primary',
-          )}
-        >
-          <BarChart2 className="h-3.5 w-3.5" />
-          {showAnalytics ? 'Hide Analytics' : 'Show Analytics'}
-        </button>
-      </div>
-
-      {showAnalytics && (
-        <div className="px-2">
-          <AnalyticsCharts timeRange={timeRange} />
-        </div>
-      )}
 
       {/* ── DYNAMIC GROUP EXPENSE TABLES ── */}
       {groupData.map(({ group: g, rows, totalBudget, totalActual, totalBalance, overspendAmt }) => (

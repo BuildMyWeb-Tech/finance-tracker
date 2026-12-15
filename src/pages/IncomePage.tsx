@@ -14,10 +14,9 @@ import type { Transaction } from '@/lib/types';
 import MonthSelector from '@/components/MonthSelector';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { Pencil, Check, X, TrendingUp, TrendingDown, ChevronDown, ChevronUp, BarChart2 } from 'lucide-react';
+import { Pencil, Check, X, TrendingUp, TrendingDown, ChevronDown, ChevronUp } from 'lucide-react';
 import { toast } from 'sonner';
 import TimeRangeFilter, { TimeRange, getTransactionsForRange } from '@/components/TimeRangeFilter';
-import AnalyticsCharts from '@/components/AnalyticsCharts';
 
 type ExpectedMap = Record<string, number>;
 
@@ -145,7 +144,6 @@ export default function IncomePage() {
   const { state, selectedYear, selectedMonth } = useFinance();
   const [expectedOverrides, setExpectedOverrides] = useState<ExpectedMap>({});
   const [timeRange, setTimeRange] = useState<TimeRange>('monthly');
-  const [showAnalytics, setShowAnalytics] = useState(false);
 
   // Range transactions for display
   const rangeTxns = useMemo(
@@ -268,21 +266,6 @@ export default function IncomePage() {
         </div>
       </div>
 
-      {/* Analytics toggle */}
-      {/* <button
-        onClick={() => setShowAnalytics(o => !o)}
-        className={cn(
-          'w-full rounded-xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-center gap-2 transition-all',
-          showAnalytics
-            ? 'bg-primary/10 border-primary/30 text-primary'
-            : 'border-border/40 text-muted-foreground hover:border-primary/30 hover:text-primary',
-        )}
-      >
-        <BarChart2 className="h-3.5 w-3.5" />
-        {showAnalytics ? 'Hide Analytics' : 'Show Analytics (Income Charts)'}
-      </button> */}
-
-      {showAnalytics && <AnalyticsCharts timeRange={timeRange} />}
 
       {/* ── DYNAMIC GROUP INCOME TABLES ── */}
       {groupTotals.map(({ group: g, cats, totalExpected, totalActual, balance }) => (

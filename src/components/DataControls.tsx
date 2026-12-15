@@ -134,19 +134,19 @@ export default function DataControls({ year: propYear, month: propMonth }: Props
         onChange={handleFileChange}
       />
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-nowrap gap-1.5">
         {/* Export Excel */}
         <Button
           variant="outline"
           size="sm"
           onClick={handleExcelExport}
           disabled={loading !== null}
-          className="gap-1.5 text-xs"
+          className="gap-1 text-[11px] px-2 h-8 flex-1"
         >
           {loading === 'excel-export'
-            ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            : <FileDown className="h-3.5 w-3.5 text-success" />}
-          Export Excel
+            ? <Loader2 className="h-3 w-3 animate-spin shrink-0" />
+            : <FileDown className="h-3 w-3 text-success shrink-0" />}
+          <span className="truncate">Excel ↓</span>
         </Button>
 
         {/* Import Excel */}
@@ -155,12 +155,12 @@ export default function DataControls({ year: propYear, month: propMonth }: Props
           size="sm"
           onClick={() => fileInputRef.current?.click()}
           disabled={loading !== null}
-          className="gap-1.5 text-xs"
+          className="gap-1 text-[11px] px-2 h-8 flex-1"
         >
           {loading === 'excel-import'
-            ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            : <FileUp className="h-3.5 w-3.5 text-primary" />}
-          Import Excel
+            ? <Loader2 className="h-3 w-3 animate-spin shrink-0" />
+            : <FileUp className="h-3 w-3 text-primary shrink-0" />}
+          <span className="truncate">Excel ↑</span>
         </Button>
 
         {/* Export PDF */}
@@ -169,12 +169,12 @@ export default function DataControls({ year: propYear, month: propMonth }: Props
           size="sm"
           onClick={handlePDFExport}
           disabled={loading !== null}
-          className="gap-1.5 text-xs"
+          className="gap-1 text-[11px] px-2 h-8 flex-1"
         >
           {loading === 'pdf'
-            ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            : <FileDown className="h-3.5 w-3.5 text-destructive" />}
-          Export PDF
+            ? <Loader2 className="h-3 w-3 animate-spin shrink-0" />
+            : <FileDown className="h-3 w-3 text-destructive shrink-0" />}
+          <span className="truncate">PDF ↓</span>
         </Button>
       </div>
 

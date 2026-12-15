@@ -23,12 +23,15 @@ interface MonthOverspend {
 
 export default function OverspendAnalytics() {
   const { state, selectedYear } = useFinance();
+  const expenseCats = (state.expenseSources ?? []).length > 0
+    ? (state.expenseSources as { name: string }[]).map(s => s.name)
+    : undefined;
 
   // ── Build 12-month overspend history for selected year ────────────────────
   const monthlyData = useMemo((): MonthOverspend[] => {
     return Array.from({ length: 12 }, (_, i) => {
       const m = i + 1;
-      const cats = getOverspendCategories(state.transactions, state.budgets, selectedYear, m);
+      const cats = getOverspendCategories(state.transactions, state.budgets, selectedYear, m, expenseCats);
       const overspent = cats.filter(c => c.overspent);
       const totalBudget = cats.reduce((s, c) => s + c.budget, 0);
       const totalSpent = cats.reduce((s, c) => s + c.actual, 0);
@@ -42,7 +45,7 @@ export default function OverspendAnalytics() {
         totalSpent,
       };
     });
-  }, [state.transactions, state.budgets, selectedYear]);
+  }, [state.transactions, state.budgets, selectedYear, expenseCats]);
 
   // ── Count months with any overspend ──────────────────────────────────────
   const overspentMonthsCount = monthlyData.filter(m => m.overspentCount > 0).length;
@@ -53,7 +56,7 @@ export default function OverspendAnalytics() {
     const map: Record<string, { totalOver: number; monthsOver: number; totalSpent: number; totalBudget: number }> = {};
 
     for (let i = 0; i < 12; i++) {
-      const cats = getOverspendCategories(state.transactions, state.budgets, selectedYear, i + 1);
+      const cats = getOverspendCategories(state.transactions, state.budgets, selectedYear, i + 1, expenseCats);
       for (const c of cats) {
         if (!map[c.category]) map[c.category] = { totalOver: 0, monthsOver: 0, totalSpent: 0, totalBudget: 0 };
         map[c.category].totalSpent += c.actual;
@@ -70,7 +73,7 @@ export default function OverspendAnalytics() {
       .map(([cat, v]) => ({ category: cat, ...v }))
       .sort((a, b) => b.totalOver - a.totalOver)
       .slice(0, 8);
-  }, [state.transactions, state.budgets, selectedYear]);
+  }, [state.transactions, state.budgets, selectedYear, expenseCats]);
 
   const fmt = (n: number) => `₹${n.toLocaleString('en-IN')}`;
   const yearTotalOverspend = monthlyData.reduce((s, m) => s + m.totalOverspend, 0);
@@ -175,7 +178,7 @@ export default function OverspendAnalytics() {
                 m.overspentCount > 0 ? 'bg-destructive/5' : 'bg-muted/20'
               )}>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-semibold text-foreground">{MONTH_NAMES[m.month]}</span>
+                  <span className="text-xs font-semibold text-foreground">{MONTH_NAMES[m.month - 1]}</span>
                   <div className="flex items-center gap-2">
                     {m.overspentCount > 0 && (
                       <span className="text-[10px] bg-destructive/15 text-destructive rounded-full px-1.5 py-0.5 font-medium">
