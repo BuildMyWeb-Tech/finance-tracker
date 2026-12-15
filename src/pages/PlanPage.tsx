@@ -33,6 +33,18 @@ function getWeekStart(): Date {
 const SAVINGS_KEY = 'plan-savings-goal';
 function loadGoal(): number { try { return Number(localStorage.getItem(SAVINGS_KEY)) || 0; } catch { return 0; } }
 
+// Pre-configured monthly bills for quick setup
+const PRESET_BILLS = [
+  { id: 'rent',         category: 'Rent',        amount: 22000, dayOfMonth: 7,  person: 'Ajai', notes: '' },
+  { id: 'emi',          category: 'EMI',          amount: 7916,  dayOfMonth: 1,  person: 'Ajai', notes: '' },
+  { id: 'recharge-aj',  category: 'Recharge',     amount: 350,   dayOfMonth: 10, person: 'Ajai', notes: 'Ajai' },
+  { id: 'recharge-hr',  category: 'Recharge',     amount: 350,   dayOfMonth: 15, person: 'Hari', notes: 'Hari' },
+  { id: 'rentmojo',     category: 'RentMojo',     amount: 1500,  dayOfMonth: 1,  person: 'Ajai', notes: '' },
+  { id: 'ajai-parent',  category: 'Ajai Parent',  amount: 5000,  dayOfMonth: 7,  person: 'Ajai', notes: '' },
+  { id: 'hari-parent',  category: 'Hari Parent',  amount: 5000,  dayOfMonth: 7,  person: 'Hari', notes: '' },
+  { id: 'savings',      category: 'Savings',      amount: 5000,  dayOfMonth: 15, person: 'Ajai', notes: '' },
+];
+
 export default function PlanPage() {
   const { state, addRecurring, deleteRecurring, setPaydayDate } = useFinance();
   const { expenseCategoriesByGroup, incomeCategoriesByGroup } = useAppData();
@@ -43,11 +55,17 @@ export default function PlanPage() {
   const [editingPayday, setEditingPayday] = useState(false);
   const [paydayInput,   setPaydayInput]   = useState(String(paydayDate));
   const [addingBill,    setAddingBill]     = useState(false);
-  const [billForm,      setBillForm]       = useState({ category: '', amount: '', dayOfMonth: '1', notes: '', type: 'expense' as 'expense' | 'income' });
+  const [billForm,      setBillForm]       = useState({ category: '', amount: '', dayOfMonth: '1', notes: '', type: 'expense' as 'expense' | 'income', person: '' });
   const [savingsGoal,   setSavingsGoal]    = useState(loadGoal);
   const [editGoal,      setEditGoal]       = useState(false);
   const [goalInput,     setGoalInput]      = useState('');
   const [showAllBills,  setShowAllBills]   = useState(false);
+  const [showPresets,   setShowPresets]    = useState(false);
+  const [presetEdits,   setPresetEdits]    = useState<Record<string, { amount: string; day: string }>>(
+    Object.fromEntries(PRESET_BILLS.map(b => [b.id, { amount: String(b.amount), day: String(b.dayOfMonth) }]))
+  );
+  const [editingBill,   setEditingBill]    = useState<string | null>(null);
+  const [editForm,      setEditForm]       = useState({ amount: '', dayOfMonth: '', notes: '' });
 
   const today      = new Date();
   const year       = today.getFullYear();
@@ -142,7 +160,7 @@ export default function PlanPage() {
   const saveBill = async () => {
     if (!billForm.category || !billForm.amount) { toast.error('Category and amount required'); return; }
     await addRecurring({
-      person: (state.customPersons?.[0] ?? 'Ajai') as any,
+      person: (billForm.person || state.customPersons?.[0] || 'Ajai') as any,
       type: billForm.type as any,
       category: billForm.category,
       amount: Number(billForm.amount),
@@ -152,7 +170,46 @@ export default function PlanPage() {
     });
     toast.success('Added to bills');
     setAddingBill(false);
-    setBillForm({ category: '', amount: '', dayOfMonth: '1', notes: '', type: 'expense' });
+    setBillForm({ category: '', amount: '', dayOfMonth: '1', notes: '', type: 'expense', person: '' });
+  };
+
+  const addPresetBill = async (p: typeof PRESET_BILLS[0]) => {
+    const amount = Number(presetEdits[p.id]?.amount) || p.amount;
+    const day    = Number(presetEdits[p.id]?.day) || p.dayOfMonth;
+    await addRecurring({ person: p.person as any, type: 'expense', category: p.category, amount, paymentMode: 'cash' as any, notes: p.notes, dayOfMonth: day });
+    toast.success(`${p.category} added`);
+  };
+
+  const addAllPresets = async () => {
+    for (const p of PRESET_BILLS) await addPresetBill(p);
+    setShowPresets(false);
+    toast.success('All bills set up!');
+  };
+
+  const saveEditBill = async (bill: (typeof bills)[0]) => {
+    await deleteRecurring(bill.id);
+    await addRecurring({
+      person: bill.person, type: bill.type, category: bill.category,
+      amount: Number(editForm.amount) || bill.amount,
+      paymentMode: bill.paymentMode,
+      notes: editForm.notes !== '' ? editForm.notes : bill.notes,
+      dayOfMonth: Number(editForm.dayOfMonth) || bill.dayOfMonth,
+    });
+    setEditingBill(null);
+    toast.success('Bill updated');
+  };
+
+  const markAsPaid = (bill: (typeof bills)[0]) => {
+    // Open add transaction with pre-filled values
+    setBillForm({
+      category: bill.category,
+      amount: String(bill.amount),
+      dayOfMonth: String(todayDay),
+      notes: bill.notes || '',
+      type: 'expense',
+      person: bill.person,
+    });
+    setAddingBill(true);
   };
 
   const quickAdd = async (cat: string, amount: number, type: 'expense' | 'income', day = 1) => {
@@ -185,11 +242,11 @@ export default function PlanPage() {
       </div>
 
       {/* ── Safe to Spend ── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1a2e1a] to-[#0f1a0f] border border-emerald-500/20 p-5">
-        <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-emerald-500/10 blur-2xl" />
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1e1608] to-[#120e04] border border-[#C9A84C]/20 p-5">
+        <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-[#C9A84C]/10 blur-2xl" />
         <div className="relative">
-          <p className="text-[11px] font-semibold text-emerald-400/70 uppercase tracking-widest mb-1">Safe to spend today</p>
-          <p className={cn('text-4xl font-bold tracking-tight', safeToday > 0 ? 'text-emerald-300' : 'text-white/40')}>
+          <p className="text-[11px] font-semibold text-[#C9A84C]/70 uppercase tracking-widest mb-1">Safe to spend today</p>
+          <p className={cn('text-4xl font-bold tracking-tight', safeToday > 0 ? 'text-[#C9A84C]' : 'text-white/40')}>
             {totalBudget > 0 ? fmt(safeToday) : '—'}
           </p>
           {totalBudget > 0 && (
@@ -510,20 +567,69 @@ export default function PlanPage() {
               <span className="text-[10px] bg-emerald-500/15 text-emerald-400 px-1.5 py-0.5 rounded-full">{billsPaid.length} paid</span>
             )}
           </div>
-          <button onClick={() => setAddingBill(true)}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
-            <Plus className="h-3.5 w-3.5" /> Add
-          </button>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setShowPresets(v => !v)}
+              className="text-xs text-[#C9A84C]/70 hover:text-[#C9A84C] transition-colors">
+              ⚡ Setup
+            </button>
+            <button onClick={() => setAddingBill(true)}
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
+              <Plus className="h-3.5 w-3.5" /> Add
+            </button>
+          </div>
         </div>
 
+        {/* ── Preset bills setup ── */}
+        {showPresets && (
+          <div className="px-4 pb-4 border-b border-border/20">
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Monthly Bill Templates</p>
+              <button onClick={addAllPresets} className="text-xs bg-[#C9A84C]/15 text-[#C9A84C] px-2.5 py-1 rounded-lg hover:bg-[#C9A84C]/25 font-semibold">
+                Add All
+              </button>
+            </div>
+            <div className="space-y-2">
+              {PRESET_BILLS.map(p => (
+                <div key={p.id} className="flex items-center gap-2 bg-muted/20 rounded-xl px-3 py-2">
+                  <div className="flex-1 min-w-0">
+                    <span className="text-xs font-medium text-foreground">{p.category}</span>
+                    {p.notes && <span className="text-[9px] text-muted-foreground ml-1">({p.notes})</span>}
+                  </div>
+                  <input
+                    type="number"
+                    value={presetEdits[p.id]?.amount ?? p.amount}
+                    onChange={e => setPresetEdits(m => ({ ...m, [p.id]: { ...m[p.id], amount: e.target.value } }))}
+                    className="w-18 h-6 text-xs text-center bg-white/5 border border-white/10 rounded-lg px-1 tabular-nums"
+                    style={{ width: 72 }}
+                  />
+                  <span className="text-[10px] text-muted-foreground">on</span>
+                  <input
+                    type="number"
+                    value={presetEdits[p.id]?.day ?? p.dayOfMonth}
+                    min={1} max={31}
+                    onChange={e => setPresetEdits(m => ({ ...m, [p.id]: { ...m[p.id], day: e.target.value } }))}
+                    className="h-6 text-xs text-center bg-white/5 border border-white/10 rounded-lg px-1"
+                    style={{ width: 40 }}
+                  />
+                  <span className="text-[10px] text-muted-foreground">th</span>
+                  <button onClick={() => addPresetBill(p)}
+                    className="w-6 h-6 rounded-lg bg-[#C9A84C]/15 flex items-center justify-center text-[#C9A84C] hover:bg-[#C9A84C]/30">
+                    <Plus className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Quick add from settings */}
-        {quickExpense.length > 0 && bills.length === 0 && (
+        {quickExpense.length > 0 && bills.length === 0 && !showPresets && (
           <div className="px-4 pb-3">
             <p className="text-[10px] text-muted-foreground uppercase tracking-wide mb-2">Quick add from your settings</p>
             <div className="flex flex-wrap gap-1.5">
               {quickExpense.slice(0, 8).map(s => (
                 <button key={s.id}
-                  onClick={() => setBillForm({ category: s.name, amount: String(s.defaultBudget), dayOfMonth: '1', notes: '', type: 'expense' }) || setAddingBill(true)}
+                  onClick={() => { setBillForm({ category: s.name, amount: String(s.defaultBudget), dayOfMonth: '1', notes: '', type: 'expense', person: '' }); setAddingBill(true); }}
                   className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-dashed border-border/50 text-xs text-muted-foreground hover:border-[#C9A84C]/40 hover:text-foreground transition-all">
                   <Plus className="h-2.5 w-2.5" /> {s.name}
                 </button>
@@ -537,19 +643,37 @@ export default function PlanPage() {
           <div className="px-4 pb-2">
             <p className="text-[10px] text-rose-400 uppercase tracking-wide mb-1.5">⚠ Overdue</p>
             {billsOverdue.map(b => (
-              <div key={b.id} className="flex items-center justify-between py-2 border-b border-border/20">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-rose-500/20 flex items-center justify-center text-rose-400 text-[10px] font-bold">{b.dayOfMonth}</div>
-                  <div>
-                    <p className="text-xs font-medium">{b.category}</p>
-                    <p className="text-[10px] text-rose-400">{b.notes || `Was due ${b.dayOfMonth}th`}</p>
+              <div key={b.id} className="border-b border-border/20">
+                <div className="flex items-center justify-between py-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-rose-500/20 flex items-center justify-center text-rose-400 text-[10px] font-bold">{b.dayOfMonth}</div>
+                    <div>
+                      <p className="text-xs font-medium">{b.category}
+                        {b.person && <span className="ml-1 text-[9px] text-muted-foreground">({b.person})</span>}
+                      </p>
+                      <p className="text-[10px] text-rose-400">{b.notes || `Was due ${b.dayOfMonth}th`}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button onClick={() => markAsPaid(b)} className="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded-lg hover:bg-emerald-500/20 font-semibold">Pay</button>
+                    <button onClick={() => { setEditingBill(b.id); setEditForm({ amount: String(b.amount), dayOfMonth: String(b.dayOfMonth), notes: b.notes }); }}
+                      className="w-6 h-6 rounded-lg bg-muted/30 flex items-center justify-center text-muted-foreground hover:text-foreground"><Edit3 className="h-2.5 w-2.5" /></button>
+                    <span className="text-sm font-bold text-rose-400 tabular-nums">{fmt(b.amount)}</span>
+                    <button onClick={async () => { await deleteRecurring(b.id); toast.success('Removed'); }}
+                      className="w-6 h-6 rounded-lg bg-rose-500/10 flex items-center justify-center text-rose-400/60 hover:text-rose-400"><Trash2 className="h-3 w-3" /></button>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-rose-400 tabular-nums">{fmt(b.amount)}</span>
-                  <button onClick={async () => { await deleteRecurring(b.id); toast.success('Removed'); }}
-                    className="w-6 h-6 rounded-lg bg-rose-500/10 flex items-center justify-center text-rose-400/60 hover:text-rose-400"><Trash2 className="h-3 w-3" /></button>
-                </div>
+                {editingBill === b.id && (
+                  <div className="pb-2 flex items-center gap-2 flex-wrap">
+                    <input type="number" value={editForm.amount} onChange={e => setEditForm(f => ({ ...f, amount: e.target.value }))}
+                      className="h-7 w-20 text-xs text-center bg-white/5 border border-white/10 rounded-lg px-1" placeholder="Amount" />
+                    <input type="number" value={editForm.dayOfMonth} min={1} max={31} onChange={e => setEditForm(f => ({ ...f, dayOfMonth: e.target.value }))}
+                      className="h-7 w-12 text-xs text-center bg-white/5 border border-white/10 rounded-lg px-1" placeholder="Day" />
+                    <span className="text-[10px] text-muted-foreground">th</span>
+                    <button onClick={() => saveEditBill(b)} className="h-7 px-2 bg-[#C9A84C]/15 text-[#C9A84C] text-xs rounded-lg hover:bg-[#C9A84C]/25"><Check className="h-3 w-3" /></button>
+                    <button onClick={() => setEditingBill(null)} className="h-7 px-2 bg-white/5 text-white/40 text-xs rounded-lg hover:bg-white/10"><X className="h-3 w-3" /></button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -562,22 +686,40 @@ export default function PlanPage() {
             {billsDueSoon.map(b => {
               const da = b.dayOfMonth - todayDay;
               return (
-                <div key={b.id} className="flex items-center justify-between px-4 py-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center text-[11px] font-bold',
-                      da === 0 ? 'bg-rose-500/20 text-rose-400' : da <= 2 ? 'bg-amber-500/15 text-amber-400' : 'bg-muted/40 text-muted-foreground')}>
-                      {b.dayOfMonth}
+                <div key={b.id}>
+                  <div className="flex items-center justify-between px-4 py-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center text-[11px] font-bold',
+                        da === 0 ? 'bg-rose-500/20 text-rose-400' : da <= 2 ? 'bg-amber-500/15 text-amber-400' : 'bg-muted/40 text-muted-foreground')}>
+                        {b.dayOfMonth}
+                      </div>
+                      <div>
+                        <p className="text-xs font-medium">{b.category}
+                          {b.person && <span className="ml-1 text-[9px] text-muted-foreground">({b.person})</span>}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground">{da === 0 ? 'Today!' : da === 1 ? 'Tomorrow' : `in ${da} days`}{b.notes ? ` · ${b.notes}` : ''}</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs font-medium">{b.category}</p>
-                      <p className="text-[10px] text-muted-foreground">{da === 0 ? 'Today!' : da === 1 ? 'Tomorrow' : `in ${da} days`}{b.notes ? ` · ${b.notes}` : ''}</p>
+                    <div className="flex items-center gap-1.5">
+                      {da <= 1 && <button onClick={() => markAsPaid(b)} className="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded-lg hover:bg-emerald-500/20 font-semibold">Pay</button>}
+                      <button onClick={() => { setEditingBill(b.id); setEditForm({ amount: String(b.amount), dayOfMonth: String(b.dayOfMonth), notes: b.notes }); }}
+                        className="w-6 h-6 rounded-lg bg-muted/30 flex items-center justify-center text-muted-foreground hover:text-foreground"><Edit3 className="h-2.5 w-2.5" /></button>
+                      <span className="text-sm font-bold text-rose-400 tabular-nums">{fmt(b.amount)}</span>
+                      <button onClick={async () => { await deleteRecurring(b.id); toast.success('Removed'); }}
+                        className="w-6 h-6 rounded-lg bg-rose-500/10 flex items-center justify-center text-rose-400/60 hover:text-rose-400"><Trash2 className="h-3 w-3" /></button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-rose-400 tabular-nums">{fmt(b.amount)}</span>
-                    <button onClick={async () => { await deleteRecurring(b.id); toast.success('Removed'); }}
-                      className="w-6 h-6 rounded-lg bg-rose-500/10 flex items-center justify-center text-rose-400/60 hover:text-rose-400"><Trash2 className="h-3 w-3" /></button>
-                  </div>
+                  {editingBill === b.id && (
+                    <div className="px-4 pb-2 flex items-center gap-2 flex-wrap">
+                      <input type="number" value={editForm.amount} onChange={e => setEditForm(f => ({ ...f, amount: e.target.value }))}
+                        className="h-7 w-20 text-xs text-center bg-white/5 border border-white/10 rounded-lg px-1" placeholder="Amount" />
+                      <input type="number" value={editForm.dayOfMonth} min={1} max={31} onChange={e => setEditForm(f => ({ ...f, dayOfMonth: e.target.value }))}
+                        className="h-7 w-12 text-xs text-center bg-white/5 border border-white/10 rounded-lg px-1" placeholder="Day" />
+                      <span className="text-[10px] text-muted-foreground">th</span>
+                      <button onClick={() => saveEditBill(b)} className="h-7 px-2 bg-[#C9A84C]/15 text-[#C9A84C] text-xs rounded-lg hover:bg-[#C9A84C]/25"><Check className="h-3 w-3" /></button>
+                      <button onClick={() => setEditingBill(null)} className="h-7 px-2 bg-white/5 text-white/40 text-xs rounded-lg hover:bg-white/10"><X className="h-3 w-3" /></button>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -589,16 +731,31 @@ export default function PlanPage() {
           <div className="border-t border-border/20 divide-y divide-border/20">
             <p className="text-[10px] text-muted-foreground uppercase tracking-wide px-4 py-1.5">Later this month</p>
             {billsFuture.map(b => (
-              <div key={b.id} className="flex items-center justify-between px-4 py-2.5">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-muted/40 flex items-center justify-center text-[10px] font-bold text-muted-foreground">{b.dayOfMonth}</div>
-                  <p className="text-xs text-muted-foreground">{b.category}{b.notes ? ` · ${b.notes}` : ''}</p>
+              <div key={b.id}>
+                <div className="flex items-center justify-between px-4 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-muted/40 flex items-center justify-center text-[10px] font-bold text-muted-foreground">{b.dayOfMonth}</div>
+                    <p className="text-xs text-muted-foreground">{b.category}{b.person ? ` (${b.person})` : ''}{b.notes ? ` · ${b.notes}` : ''}</p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button onClick={() => { setEditingBill(b.id); setEditForm({ amount: String(b.amount), dayOfMonth: String(b.dayOfMonth), notes: b.notes }); }}
+                      className="w-5 h-5 rounded flex items-center justify-center text-muted-foreground/40 hover:text-foreground"><Edit3 className="h-2.5 w-2.5" /></button>
+                    <span className="text-xs tabular-nums text-muted-foreground">{fmt(b.amount)}</span>
+                    <button onClick={async () => { await deleteRecurring(b.id); toast.success('Removed'); }}
+                      className="w-5 h-5 rounded flex items-center justify-center text-muted-foreground/40 hover:text-rose-400"><Trash2 className="h-2.5 w-2.5" /></button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs tabular-nums text-muted-foreground">{fmt(b.amount)}</span>
-                  <button onClick={async () => { await deleteRecurring(b.id); toast.success('Removed'); }}
-                    className="w-5 h-5 rounded flex items-center justify-center text-muted-foreground/40 hover:text-rose-400"><Trash2 className="h-2.5 w-2.5" /></button>
-                </div>
+                {editingBill === b.id && (
+                  <div className="px-4 pb-2 flex items-center gap-2 flex-wrap">
+                    <input type="number" value={editForm.amount} onChange={e => setEditForm(f => ({ ...f, amount: e.target.value }))}
+                      className="h-7 w-20 text-xs text-center bg-white/5 border border-white/10 rounded-lg px-1" placeholder="Amount" />
+                    <input type="number" value={editForm.dayOfMonth} min={1} max={31} onChange={e => setEditForm(f => ({ ...f, dayOfMonth: e.target.value }))}
+                      className="h-7 w-12 text-xs text-center bg-white/5 border border-white/10 rounded-lg px-1" placeholder="Day" />
+                    <span className="text-[10px] text-muted-foreground">th</span>
+                    <button onClick={() => saveEditBill(b)} className="h-7 px-2 bg-[#C9A84C]/15 text-[#C9A84C] text-xs rounded-lg hover:bg-[#C9A84C]/25"><Check className="h-3 w-3" /></button>
+                    <button onClick={() => setEditingBill(null)} className="h-7 px-2 bg-white/5 text-white/40 text-xs rounded-lg hover:bg-white/10"><X className="h-3 w-3" /></button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -721,6 +878,20 @@ export default function PlanPage() {
                   min={1} max={31} placeholder="1–31" className="bg-white/5 border-white/10" />
               </div>
             </div>
+            {(state.customPersons ?? []).length > 0 && (
+              <div>
+                <label className="text-[11px] text-muted-foreground mb-1.5 block">Person</label>
+                <div className="flex gap-2 flex-wrap">
+                  {(state.customPersons as string[]).map(p => (
+                    <button key={p} onClick={() => setBillForm(f => ({ ...f, person: p }))}
+                      className={cn('px-3 py-1 rounded-lg text-xs border transition-all', billForm.person === p
+                        ? 'bg-[#C9A84C]/20 text-[#C9A84C] border-[#C9A84C]/40' : 'bg-white/5 text-white/60 border-white/10 hover:bg-white/10')}>
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div>
               <label className="text-[11px] text-muted-foreground mb-1.5 block">Notes (optional)</label>

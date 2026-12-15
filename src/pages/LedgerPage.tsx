@@ -33,6 +33,8 @@ interface LedgerRow {
   person?: string;    // if set, only count transactions for this person
 }
 
+interface Slot { year: number; month: number; label: string; }
+
 interface LedgerConfig {
   incomeRows: LedgerRow[];
   expenseRows: LedgerRow[];
@@ -118,6 +120,7 @@ export default function LedgerPage() {
   const { state, addTransaction } = useFinance();
   const { config, setConfig, loaded } = useLedgerConfig();
   const [year, setYear] = useState(new Date().getFullYear());
+  const [rangeMode, setRangeMode] = useState<'year' | 'last1' | 'last2' | 'last3' | 'all'>('year');
   const [showConfig, setShowConfig] = useState(false);
   const [openingVal, setOpeningVal] = useState('');
   const [openingMonth, setOpeningMonth] = useState(config.openingMonth || 1);
@@ -136,31 +139,50 @@ export default function LedgerPage() {
     toast.success('Opening balance saved');
   };
 
-  // ── Derived: which months have any data ──────────────────────────────────
-  const activeMonths = useMemo(() => {
-    const set = new Set<number>();
-    state.transactions.filter(t => t.year === year).forEach(t => set.add(t.month));
-    const arr = Array.from(set).sort((a, b) => a - b);
-    return arr.length ? arr : [new Date().getMonth() + 1];
-  }, [state.transactions, year]);
+  // ── Derive active slots based on rangeMode ────────────────────────────────
+  const activeSlots = useMemo((): Slot[] => {
+    if (rangeMode === 'year') {
+      const set = new Set<number>();
+      state.transactions.filter(t => t.year === year).forEach(t => set.add(t.month));
+      const arr = Array.from(set).sort((a, b) => a - b);
+      const ms = arr.length ? arr : [new Date().getMonth() + 1];
+      return ms.map(m => ({ year, month: m, label: MONTH_NAMES[m - 1].slice(0, 3) }));
+    }
+    if (rangeMode === 'all') {
+      const set = new Set<string>();
+      state.transactions.forEach(t => set.add(`${t.year}-${t.month}`));
+      const slots = Array.from(set)
+        .map(s => { const [y, m] = s.split('-').map(Number); return { year: y, month: m, label: `${MONTH_NAMES[m - 1].slice(0, 3)} '${String(y).slice(2)}` }; })
+        .sort((a, b) => a.year !== b.year ? a.year - b.year : a.month - b.month);
+      return slots.length ? slots : [{ year, month: new Date().getMonth() + 1, label: MONTH_NAMES[new Date().getMonth()].slice(0, 3) }];
+    }
+    const n = rangeMode === 'last1' ? 1 : rangeMode === 'last2' ? 2 : 3;
+    const now = new Date();
+    const slots: Slot[] = [];
+    for (let i = n - 1; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      slots.push({ year: d.getFullYear(), month: d.getMonth() + 1, label: `${MONTH_NAMES[d.getMonth()].slice(0, 3)} '${String(d.getFullYear()).slice(2)}` });
+    }
+    return slots;
+  }, [state.transactions, year, rangeMode]);
 
   // ── Compute cell totals ───────────────────────────────────────────────────
-  const getTotal = (row: LedgerRow, month: number): number =>
+  const getTotal = (row: LedgerRow, slot: Slot): number =>
     state.transactions
       .filter(t =>
-        t.year === year &&
-        t.month === month &&
+        t.year === slot.year &&
+        t.month === slot.month &&
         t.type === row.type &&
         t.category === row.category &&
         (row.person ? t.person === row.person : true),
       )
       .reduce((s, t) => s + t.amount, 0);
 
-  const getPersonTotal = (person: string, month: number): number =>
+  const getPersonTotal = (person: string, slot: Slot): number =>
     state.transactions
       .filter(t =>
-        t.year === year &&
-        t.month === month &&
+        t.year === slot.year &&
+        t.month === slot.month &&
         t.type === 'expense' &&
         t.person === person,
       )
@@ -168,40 +190,37 @@ export default function LedgerPage() {
 
   // ── Summary rows ─────────────────────────────────────────────────────────
   const monthSummary = useMemo(() => {
-    return activeMonths.map(m => {
-      const income  = config.incomeRows.reduce((s, r) => s + getTotal(r, m), 0);
-      const expense = config.expenseRows.reduce((s, r) => s + getTotal(r, m), 0);
-      return { month: m, income, expense, net: income - expense };
+    return activeSlots.map(slot => {
+      const income  = config.incomeRows.reduce((s, r) => s + getTotal(r, slot), 0);
+      const expense = config.expenseRows.reduce((s, r) => s + getTotal(r, slot), 0);
+      return { year: slot.year, month: slot.month, income, expense, net: income - expense };
     });
-  }, [activeMonths, config, state.transactions, year]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSlots, config, state.transactions]);
 
-  // Opening balances: anchor at configured month, chain forward (and show 0 before it)
+  const slotKey = (s: Slot) => `${s.year}-${s.month}`;
+
+  // Opening balances: anchor at configured month, chain forward
   const openingBalances = useMemo(() => {
-    const map: Record<number, number> = {};
-    const anchorMonth = config.openingYear === year ? config.openingMonth : null;
-    const anchorIdx = anchorMonth !== null ? activeMonths.indexOf(anchorMonth) : -1;
+    const map: Record<string, number> = {};
+    const anchorIdx = activeSlots.findIndex(s => s.year === config.openingYear && s.month === config.openingMonth);
 
     if (anchorIdx >= 0) {
-      // Set anchor month's opening balance
-      map[activeMonths[anchorIdx]] = config.openingBalance;
-      // Chain forward from anchor
-      for (let i = anchorIdx + 1; i < activeMonths.length; i++) {
-        const prev = activeMonths[i - 1];
-        map[activeMonths[i]] = map[prev] + monthSummary[i - 1].net;
+      map[slotKey(activeSlots[anchorIdx])] = config.openingBalance;
+      for (let i = anchorIdx + 1; i < activeSlots.length; i++) {
+        map[slotKey(activeSlots[i])] = map[slotKey(activeSlots[i - 1])] + monthSummary[i - 1].net;
       }
-      // Months before anchor: chain backward (anchor opening - previous nets)
       for (let i = anchorIdx - 1; i >= 0; i--) {
-        const next = activeMonths[i + 1];
-        map[activeMonths[i]] = map[next] - monthSummary[i].net;
+        map[slotKey(activeSlots[i])] = map[slotKey(activeSlots[i + 1])] - monthSummary[i].net;
       }
     } else {
-      // No anchor configured — start from 0 at first month
-      activeMonths.forEach((m, i) => {
-        map[m] = i === 0 ? 0 : map[activeMonths[i - 1]] + monthSummary[i - 1].net;
+      activeSlots.forEach((s, i) => {
+        map[slotKey(s)] = i === 0 ? 0 : map[slotKey(activeSlots[i - 1])] + monthSummary[i - 1].net;
       });
     }
     return map;
-  }, [activeMonths, monthSummary, config, year]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSlots, monthSummary, config]);
 
   // ── Row header cell ───────────────────────────────────────────────────────
   const Cell = ({ value, highlight, muted }: { value: string | number; highlight?: boolean; muted?: boolean }) => (
@@ -217,22 +236,21 @@ export default function LedgerPage() {
 
   // ── Export to xlsx ────────────────────────────────────────────────────────
   const handleExport = () => {
-    const monthLabels = activeMonths.map(m => MONTH_NAMES[m - 1].slice(0, 3));
-    const header = ['Category', ...monthLabels, 'Avg'];
+    const header = ['Category', ...activeSlots.map(s => s.label), 'Avg'];
 
     const incomeRows = config.incomeRows.map(r => [
       r.label,
-      ...activeMonths.map(m => getTotal(r, m)),
-      avg(activeMonths.map(m => getTotal(r, m))),
+      ...activeSlots.map(s => getTotal(r, s)),
+      avg(activeSlots.map(s => getTotal(r, s))),
     ]);
     const expenseRows = config.expenseRows.map(r => [
       r.label,
-      ...activeMonths.map(m => getTotal(r, m)),
-      avg(activeMonths.map(m => getTotal(r, m))),
+      ...activeSlots.map(s => getTotal(r, s)),
+      avg(activeSlots.map(s => getTotal(r, s))),
     ]);
 
     const summaryRows = [
-      ['Opening Balance', ...activeMonths.map(m => openingBalances[m]), ''],
+      ['Opening Balance', ...activeSlots.map(s => openingBalances[slotKey(s)]), ''],
       ['Total Income', ...monthSummary.map(s => s.income), avg(monthSummary.map(s => s.income))],
       ['Total Expenses', ...monthSummary.map(s => s.expense), avg(monthSummary.map(s => s.expense))],
       ['Net Balance', ...monthSummary.map(s => s.net), avg(monthSummary.map(s => s.net))],
@@ -369,14 +387,27 @@ export default function LedgerPage() {
     <div className="pb-24 pt-4 px-0 sm:px-3 max-w-full animate-slide-up">
       {/* Header */}
       <div className="flex items-center justify-between mb-3 max-w-lg mx-auto px-3 sm:px-0">
-        <div className="flex items-center gap-2">
-          <button onClick={() => setYear(y => y - 1)} className="p-1 rounded-lg hover:bg-muted/40">
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <h1 className="text-xl font-bold text-foreground">{year}</h1>
-          <button onClick={() => setYear(y => y + 1)} className="p-1 rounded-lg hover:bg-muted/40">
-            <ChevronRight className="h-4 w-4" />
-          </button>
+        <div className="flex items-center gap-2 flex-wrap">
+          {rangeMode === 'year' && (
+            <>
+              <button onClick={() => setYear(y => y - 1)} className="p-1 rounded-lg hover:bg-muted/40">
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <h1 className="text-xl font-bold text-foreground">{year}</h1>
+              <button onClick={() => setYear(y => y + 1)} className="p-1 rounded-lg hover:bg-muted/40">
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </>
+          )}
+          <div className="flex gap-1 ml-1">
+            {(['year', 'last1', 'last2', 'last3', 'all'] as const).map(m => (
+              <button key={m} onClick={() => setRangeMode(m)}
+                className={cn('px-2 py-0.5 rounded-lg text-[10px] font-medium border transition-all',
+                  rangeMode === m ? 'bg-[#C9A84C]/20 text-[#C9A84C] border-[#C9A84C]/40' : 'bg-muted/20 text-muted-foreground border-transparent hover:bg-muted/40')}>
+                {m === 'year' ? 'This Year' : m === 'last1' ? 'Last Month' : m === 'last2' ? 'Last 2M' : m === 'last3' ? 'Last 3M' : 'All'}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="flex gap-1.5">
           <input ref={fileRef} type="file" accept=".xlsx" className="hidden" onChange={handleImport} />
@@ -450,9 +481,9 @@ export default function LedgerPage() {
             <thead>
               <tr className="bg-muted/30">
                 <th className="px-3 py-2 text-left text-xs font-semibold text-muted-foreground w-36 sticky left-0 bg-muted/40">Category</th>
-                {activeMonths.map(m => (
-                  <th key={m} className="px-2 py-2 text-right text-xs font-semibold text-muted-foreground min-w-[72px]">
-                    {MONTH_NAMES[m - 1].slice(0, 3)}
+                {activeSlots.map(s => (
+                  <th key={slotKey(s)} className="px-2 py-2 text-right text-xs font-semibold text-muted-foreground min-w-[72px]">
+                    {s.label}
                   </th>
                 ))}
                 <th className="px-2 py-2 text-right text-xs font-semibold text-muted-foreground min-w-[72px] text-primary/70">Avg</th>
@@ -460,19 +491,19 @@ export default function LedgerPage() {
             </thead>
             <tbody>
               {/* ── INCOME ──────────────────────────────────────────────── */}
-              <SectionHeader label="INCOME" colCount={activeMonths.length} />
+              <SectionHeader label="INCOME" colCount={activeSlots.length} />
               {config.incomeRows.map(row => (
                 <tr key={row.id} className="border-t border-border/20 hover:bg-muted/10 transition-colors">
                   <td className="px-3 py-1.5 text-xs text-foreground sticky left-0 bg-card font-medium">
                     {row.label}
                     {row.person && <span className="ml-1 text-[9px] text-muted-foreground">({row.person})</span>}
                   </td>
-                  {activeMonths.map(m => {
-                    const v = getTotal(row, m);
-                    return <Cell key={m} value={v} highlight />;
+                  {activeSlots.map(s => {
+                    const v = getTotal(row, s);
+                    return <Cell key={slotKey(s)} value={v} highlight />;
                   })}
                   <td className="px-2 py-1.5 text-right text-xs text-primary/80 font-medium tabular-nums">
-                    {fmt(avg(activeMonths.map(m => getTotal(row, m))))}
+                    {fmt(avg(activeSlots.map(s => getTotal(row, s))))}
                   </td>
                 </tr>
               ))}
@@ -483,23 +514,23 @@ export default function LedgerPage() {
               />
 
               {/* ── EXPENSES ─────────────────────────────────────────────── */}
-              <SectionHeader label="EXPENSES" colCount={activeMonths.length} />
+              <SectionHeader label="EXPENSES" colCount={activeSlots.length} />
               {config.expenseRows.map(row => (
                 <tr key={row.id} className="border-t border-border/20 hover:bg-muted/10 transition-colors">
                   <td className="px-3 py-1.5 text-xs text-foreground sticky left-0 bg-card font-medium">
                     {row.label}
                     {row.person && <span className="ml-1 text-[9px] text-muted-foreground">({row.person})</span>}
                   </td>
-                  {activeMonths.map(m => {
-                    const v = getTotal(row, m);
+                  {activeSlots.map(s => {
+                    const v = getTotal(row, s);
                     return (
-                      <td key={m} className={cn('px-2 py-1.5 text-right text-xs tabular-nums whitespace-nowrap', v > 0 ? 'text-destructive/80' : 'text-muted-foreground')}>
+                      <td key={slotKey(s)} className={cn('px-2 py-1.5 text-right text-xs tabular-nums whitespace-nowrap', v > 0 ? 'text-destructive/80' : 'text-muted-foreground')}>
                         {fmt(v)}
                       </td>
                     );
                   })}
                   <td className="px-2 py-1.5 text-right text-xs text-destructive/70 font-medium tabular-nums">
-                    {fmt(avg(activeMonths.map(m => getTotal(row, m))))}
+                    {fmt(avg(activeSlots.map(s => getTotal(row, s))))}
                   </td>
                 </tr>
               ))}
@@ -510,21 +541,21 @@ export default function LedgerPage() {
               />
 
               {/* ── SUMMARY ──────────────────────────────────────────────── */}
-              <SectionHeader label="SUMMARY" colCount={activeMonths.length} />
+              <SectionHeader label="SUMMARY" colCount={activeSlots.length} />
               <tr className="border-t border-border/20 bg-muted/10">
                 <td className="px-3 py-1.5 text-xs font-semibold text-muted-foreground sticky left-0 bg-muted/10">Opening Balance</td>
-                {activeMonths.map(m => (
-                  <td key={m} className="px-2 py-1.5 text-right text-xs tabular-nums text-muted-foreground font-medium">
-                    {fmt(openingBalances[m] ?? 0)}
+                {activeSlots.map(s => (
+                  <td key={slotKey(s)} className="px-2 py-1.5 text-right text-xs tabular-nums text-muted-foreground font-medium">
+                    {fmt(openingBalances[slotKey(s)] ?? 0)}
                   </td>
                 ))}
                 <td />
               </tr>
               <tr className="border-t border-border/20">
                 <td className="px-3 py-1.5 text-xs font-bold text-foreground sticky left-0 bg-card">Net Balance</td>
-                {monthSummary.map(({ month, net }) => (
-                  <td key={month} className={cn('px-2 py-1.5 text-right text-xs font-bold tabular-nums', net >= 0 ? 'text-success' : 'text-destructive')}>
-                    {fmtSigned(net)}
+                {monthSummary.map((s, i) => (
+                  <td key={i} className={cn('px-2 py-1.5 text-right text-xs font-bold tabular-nums', s.net >= 0 ? 'text-success' : 'text-destructive')}>
+                    {fmtSigned(s.net)}
                   </td>
                 ))}
                 <td className={cn('px-2 py-1.5 text-right text-xs font-bold tabular-nums',
@@ -534,10 +565,10 @@ export default function LedgerPage() {
               </tr>
               <tr className="border-t border-border/20 bg-muted/10">
                 <td className="px-3 py-1.5 text-xs font-bold text-foreground sticky left-0 bg-muted/10">Closing Balance</td>
-                {activeMonths.map((m, i) => {
-                  const closing = (openingBalances[m] ?? 0) + monthSummary[i].net;
+                {activeSlots.map((s, i) => {
+                  const closing = (openingBalances[slotKey(s)] ?? 0) + monthSummary[i].net;
                   return (
-                    <td key={m} className={cn('px-2 py-1.5 text-right text-xs font-bold tabular-nums', closing >= 0 ? 'text-success' : 'text-destructive')}>
+                    <td key={slotKey(s)} className={cn('px-2 py-1.5 text-right text-xs font-bold tabular-nums', closing >= 0 ? 'text-success' : 'text-destructive')}>
                       {fmtSigned(closing)}
                     </td>
                   );
@@ -548,17 +579,17 @@ export default function LedgerPage() {
               {/* ── PERSON BREAKDOWN ─────────────────────────────────────── */}
               {config.showPersonBreakdown && config.personRows.length > 0 && (
                 <>
-                  <SectionHeader label="BY PERSON (Expenses)" colCount={activeMonths.length} />
+                  <SectionHeader label="BY PERSON (Expenses)" colCount={activeSlots.length} />
                   {config.personRows.map(person => (
                     <tr key={person} className="border-t border-border/20 hover:bg-muted/10">
                       <td className="px-3 py-1.5 text-xs font-medium text-foreground sticky left-0 bg-card">{person}</td>
-                      {activeMonths.map(m => (
-                        <td key={m} className="px-2 py-1.5 text-right text-xs tabular-nums text-foreground">
-                          {fmt(getPersonTotal(person, m))}
+                      {activeSlots.map(s => (
+                        <td key={slotKey(s)} className="px-2 py-1.5 text-right text-xs tabular-nums text-foreground">
+                          {fmt(getPersonTotal(person, s))}
                         </td>
                       ))}
                       <td className="px-2 py-1.5 text-right text-xs tabular-nums text-muted-foreground">
-                        {fmt(avg(activeMonths.map(m => getPersonTotal(person, m))))}
+                        {fmt(avg(activeSlots.map(s => getPersonTotal(person, s))))}
                       </td>
                     </tr>
                   ))}
