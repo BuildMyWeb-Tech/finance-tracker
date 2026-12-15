@@ -141,7 +141,7 @@ export default function LedgerPage() {
     const set = new Set<number>();
     state.transactions.filter(t => t.year === year).forEach(t => set.add(t.month));
     const arr = Array.from(set).sort((a, b) => a - b);
-    return arr.length ? arr : [new Date().getMonth()];
+    return arr.length ? arr : [new Date().getMonth() + 1];
   }, [state.transactions, year]);
 
   // ── Compute cell totals ───────────────────────────────────────────────────
@@ -217,7 +217,7 @@ export default function LedgerPage() {
 
   // ── Export to xlsx ────────────────────────────────────────────────────────
   const handleExport = () => {
-    const monthLabels = activeMonths.map(m => MONTH_NAMES[m].slice(0, 3));
+    const monthLabels = activeMonths.map(m => MONTH_NAMES[m - 1].slice(0, 3));
     const header = ['Category', ...monthLabels, 'Avg'];
 
     const incomeRows = config.incomeRows.map(r => [
@@ -452,7 +452,7 @@ export default function LedgerPage() {
                 <th className="px-3 py-2 text-left text-xs font-semibold text-muted-foreground w-36 sticky left-0 bg-muted/40">Category</th>
                 {activeMonths.map(m => (
                   <th key={m} className="px-2 py-2 text-right text-xs font-semibold text-muted-foreground min-w-[72px]">
-                    {MONTH_NAMES[m].slice(0, 3)}
+                    {MONTH_NAMES[m - 1].slice(0, 3)}
                   </th>
                 ))}
                 <th className="px-2 py-2 text-right text-xs font-semibold text-muted-foreground min-w-[72px] text-primary/70">Avg</th>

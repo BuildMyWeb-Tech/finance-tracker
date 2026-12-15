@@ -540,7 +540,7 @@ export function getOverspendCategories(
     const actual    = spending[cat] || 0;
     const remaining = rc(budget - actual);
     const percent   = budget > 0 ? Math.round((actual / budget) * 100) : 0;
-    return { category: cat, budget, actual, remaining, percent, overspent: actual > budget };
+    return { category: cat, budget, actual, remaining, percent, overspent: budget > 0 && actual > budget };
   });
 }
 
