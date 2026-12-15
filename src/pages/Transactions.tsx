@@ -16,6 +16,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Trash2, Search, Pencil, Copy, ChevronLeft, ChevronRight, X, SlidersHorizontal, TrendingUp, TrendingDown } from 'lucide-react';
+import { SearchableSelect } from '@/components/SearchableSelect';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -183,10 +184,13 @@ function TxnDialog({ open, onClose, initial, mode, onSave }: {
           ) : (
             <div>
               <Label className="text-xs">Category</Label>
-              <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
-                <SelectTrigger className="mt-1"><SelectValue placeholder="Select category" /></SelectTrigger>
-                <SelectContent>{cats.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-              </Select>
+              <SearchableSelect
+                value={form.category}
+                onValueChange={v => setForm(f => ({ ...f, category: v }))}
+                options={cats.map(c => ({ value: c, label: c }))}
+                placeholder="Select category"
+                triggerClassName="mt-1 w-full h-9"
+              />
             </div>
           )}
           {/* Payment Mode */}
@@ -508,13 +512,13 @@ export default function Transactions() {
             {persons.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={filterCategory} onValueChange={v => { setFilterCategory(v); resetPage(); }}>
-          <SelectTrigger className="flex-1 h-8 text-xs"><SelectValue placeholder="All Categories" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            {categoryOptions.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <SearchableSelect
+          value={filterCategory}
+          onValueChange={v => { setFilterCategory(v); resetPage(); }}
+          options={[{ value: 'all', label: 'All Categories' }, ...categoryOptions.map(c => ({ value: c, label: c }))]}
+          placeholder="All Categories"
+          triggerClassName="flex-1"
+        />
         <Select value={filterAccount} onValueChange={v => { setFilterAccount(v); resetPage(); }}>
           <SelectTrigger className="flex-1 h-8 text-xs"><SelectValue placeholder="All Accounts" /></SelectTrigger>
           <SelectContent>
@@ -543,13 +547,13 @@ export default function Transactions() {
                 {persons.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
               </SelectContent>
             </Select>
-            <Select value={filterCategory} onValueChange={v => { setFilterCategory(v); resetPage(); }}>
-              <SelectTrigger className="flex-1 h-8 text-xs"><SelectValue placeholder="Category" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                {categoryOptions.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              value={filterCategory}
+              onValueChange={v => { setFilterCategory(v); resetPage(); }}
+              options={[{ value: 'all', label: 'All Categories' }, ...categoryOptions.map(c => ({ value: c, label: c }))]}
+              placeholder="All Categories"
+              triggerClassName="flex-1"
+            />
           </div>
           <div className="flex gap-2">
             <Select value={filterAccount} onValueChange={v => { setFilterAccount(v); resetPage(); }}>

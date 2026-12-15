@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Camera, Loader2, AlertCircle, X, Sparkles } from 'lucide-react';
+import { SearchableSelect } from '@/components/SearchableSelect';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
@@ -470,10 +471,16 @@ export default function TransactionForm({ onSuccess, trigger, externalOpen, onEx
           ) : (
             <div>
               <Label>Category</Label>
-              <Select value={form.category} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
-                <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
-                <SelectContent>{categories.length === 0 ? <SelectItem value='__none__' disabled>Add categories in Settings</SelectItem> : categories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-              </Select>
+              {categories.length === 0
+                ? <p className="mt-1 text-xs text-muted-foreground">Add categories in Settings</p>
+                : <SearchableSelect
+                    value={form.category}
+                    onValueChange={v => setForm(f => ({ ...f, category: v }))}
+                    options={categories.map(c => ({ value: c, label: c }))}
+                    placeholder="Select category"
+                    triggerClassName="mt-1 w-full h-10"
+                  />
+              }
             </div>
           )}
 

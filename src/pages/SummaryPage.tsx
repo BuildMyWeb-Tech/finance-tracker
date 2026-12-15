@@ -6,7 +6,6 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useFinance } from '@/contexts/FinanceContext';
-import { useAppData } from '@/hooks/useAppData';
 import { MONTH_NAMES, SummaryConfig, SummaryGroup } from '@/lib/types';
 import { getMonthTransactions } from '@/lib/financial-store';
 import { cn } from '@/lib/utils';
@@ -115,7 +114,7 @@ function SectionHeaderRow({ label, colSpan }: { label: string; colSpan: number }
 
 export default function SummaryPage() {
   const { state, setSummaryConfig } = useFinance();
-  const { customExpense } = useAppData();
+  const expenseSources = (state.expenseSources ?? []) as { name: string }[];
 
   const [year, setYear] = useState(new Date().getFullYear());
   const [showConfig, setShowConfig] = useState(false);
@@ -238,8 +237,8 @@ export default function SummaryPage() {
           config={config}
           setConfig={cfg => { setSummaryConfig(cfg); }}
           allExpenseCategories={
-            customExpense.length
-              ? customExpense.map(s => s.name)
+            expenseSources.length
+              ? expenseSources.map(s => s.name)
               : Array.from(new Set(state.transactions.filter(t => t.type === 'expense').map(t => t.category))).sort()
           }
           year={year}

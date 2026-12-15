@@ -72,13 +72,19 @@ function useLedgerConfig() {
   // Load from state (app_config comes through FinanceContext)
   useEffect(() => {
     const raw = (state as any).ledgerConfig;
+    const merge = (r: any): LedgerConfig => ({
+      ...defaultConfig(), ...r,
+      incomeRows: Array.isArray(r.incomeRows) ? r.incomeRows : [],
+      expenseRows: Array.isArray(r.expenseRows) ? r.expenseRows : [],
+      personRows: Array.isArray(r.personRows) ? r.personRows : [],
+    });
     if (raw && typeof raw === 'object') {
-      setConfigState({ ...defaultConfig(), ...raw });
+      setConfigState(merge(raw));
     } else {
       // Try localStorage fallback
       try {
         const stored = localStorage.getItem(`ledgerConfig-${currentUser}`);
-        if (stored) setConfigState({ ...defaultConfig(), ...JSON.parse(stored) });
+        if (stored) setConfigState(merge(JSON.parse(stored)));
       } catch {}
     }
     setLoaded(true);
