@@ -137,7 +137,6 @@ export default function PlanPage() {
 
   // ── Forecast ──
   const projectedExp  = dailyAvg * daysInMon;
-  const projectedSave = totalExpected - projectedExp;
 
   // ── % bars ──
   const budgetUsedPct = totalBudget > 0 ? Math.min(100, Math.round((totalMonthExp / totalBudget) * 100)) : 0;
@@ -341,15 +340,15 @@ export default function PlanPage() {
             <p className={cn('text-sm font-bold tabular-nums', weekBudgetPct > 100 ? 'text-rose-400' : 'text-foreground')}>{fmt(weekExp)}</p>
             <p className="text-[9px] text-muted-foreground mt-0.5">of {fmt(weeklyBudget)}/wk</p>
           </div>
-          <div className="bg-muted/30 rounded-xl p-2.5 text-center">
-            <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-1">Daily Avg</p>
+          <div className="bg-muted/30 rounded-xl p-2 text-center">
+            <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-1">Avg per day</p>
             <p className={cn('text-sm font-bold tabular-nums', dailyAvg > dailyBudget && dailyBudget > 0 ? 'text-rose-400' : 'text-foreground')}>{fmt(dailyAvg)}</p>
-            <p className="text-[9px] text-muted-foreground mt-0.5">budget {fmt(dailyBudget)}</p>
+            <p className="text-[9px] text-muted-foreground mt-0.5">{fmt(totalMonthExp)} in {todayDay} days</p>
           </div>
           <div className="bg-muted/30 rounded-xl p-2 text-center">
-            <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-1">1–{todayDay} {monthName}</p>
-            <p className="text-sm font-bold tabular-nums">{fmt(totalMonthExp)}</p>
-            <p className="text-[9px] text-muted-foreground mt-0.5">spent</p>
+            <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-1">Daily limit</p>
+            <p className="text-sm font-bold tabular-nums">{fmt(dailyBudget)}</p>
+            <p className="text-[9px] text-muted-foreground mt-0.5">budget ÷ {daysInMon} days</p>
           </div>
           <div className="bg-muted/30 rounded-xl p-2 text-center">
             <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-1">Top day</p>
@@ -406,6 +405,13 @@ export default function PlanPage() {
             </div>
           );
         })}
+        <div className="flex items-center justify-between border-t border-border/40 pt-2 text-xs font-bold">
+          <span>Overall total</span>
+          <span className="tabular-nums">
+            <span className={cn(totalBudget > 0 && totalMonthExp > totalBudget && 'text-rose-500')}>{fmt(totalMonthExp)}</span>
+            {totalBudget > 0 && <span className="text-[10px] font-normal text-muted-foreground"> / {fmt(totalBudget)}</span>}
+          </span>
+        </div>
       </div>
 
       {/* ── Spending Pace ── */}
@@ -435,17 +441,15 @@ export default function PlanPage() {
               <div className="h-full rounded-full bg-blue-500/60 transition-all" style={{ width: `${monthPct}%` }} />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="bg-muted/30 rounded-xl p-2.5">
-              <p className="text-[9px] text-muted-foreground uppercase tracking-wide">Budget per day left</p>
-              <p className="text-sm font-bold tabular-nums">{fmt(perDayLeft)}</p>
-              <p className="text-[9px] text-muted-foreground">till month end</p>
-            </div>
-            <div className="bg-muted/30 rounded-xl p-2.5">
-              <p className="text-[9px] text-muted-foreground uppercase tracking-wide">vs same days last month</p>
-              <p className={cn('text-sm font-bold tabular-nums', totalMonthExp > lastSamePeriod ? 'text-rose-400' : 'text-emerald-500')}>{lastSamePeriod > 0 ? fmtS(totalMonthExp - lastSamePeriod) : '—'}</p>
-              <p className="text-[9px] text-muted-foreground">last month {fmt(lastSamePeriod)}</p>
-            </div>
+          <div className="bg-muted/30 rounded-xl p-2.5 text-xs">
+            {budgetLeft > 0
+              ? <>You have <b>{fmt(budgetLeft)}</b> of budget left. That is <b>{fmt(perDayLeft)} a day</b> for the remaining {daysInMon - todayDay + 1} days.</>
+              : <>The whole budget for this month is used up.</>}
+            {lastSamePeriod > 0 && (
+              <p className="text-[11px] text-muted-foreground mt-1">
+                By this date last month you had spent {fmt(lastSamePeriod)}, so you are {fmt(totalMonthExp - lastSamePeriod)} {totalMonthExp > lastSamePeriod ? 'higher' : 'lower'} now.
+              </p>
+            )}
           </div>
           {budgetUsedPct > monthPct + 10 && (
             <div className="flex items-start gap-2 bg-rose-500/10 border border-rose-500/20 rounded-xl p-2.5">
@@ -464,28 +468,19 @@ export default function PlanPage() {
 
       {/* ── Month-end Forecast ── */}
       {totalBudget > 0 && totalMonthExp > 0 && (
-        <div className="surface rounded-2xl p-4 space-y-3">
+        <div className="surface rounded-2xl p-4 space-y-2">
           <div className="flex items-center gap-2">
             <Target className="h-4 w-4 text-blue-400" />
-            <h2 className="text-sm font-semibold">Month-end Forecast</h2>
+            <h2 className="text-sm font-semibold">Month-end Estimate</h2>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="bg-muted/30 rounded-xl p-3">
-              <p className="text-[10px] text-muted-foreground mb-1">Projected Spend</p>
-              <p className={cn('text-sm font-bold tabular-nums', projectedExp > totalBudget ? 'text-rose-400' : 'text-foreground')}>{fmt(projectedExp)}</p>
-              <p className="text-[9px] text-muted-foreground mt-0.5">at current pace</p>
-            </div>
-            <div className="bg-muted/30 rounded-xl p-3">
-              <p className="text-[10px] text-muted-foreground mb-1">Projected Savings</p>
-              <p className={cn('text-sm font-bold tabular-nums', projectedSave >= 0 ? 'text-emerald-400' : 'text-rose-400')}>{fmtS(projectedSave)}</p>
-              <p className="text-[9px] text-muted-foreground mt-0.5">income − projected</p>
-            </div>
+          <p className="text-[11px] text-muted-foreground">If you keep spending {fmt(dailyAvg)} a day until the {ordinal(daysInMon)}:</p>
+          <div className="flex justify-between text-xs">
+            <span>Total spent this month</span>
+            <span className="font-bold tabular-nums">about {fmt(projectedExp)}</span>
           </div>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/20 rounded-xl px-3 py-2">
-            {projectedExp > totalBudget
-              ? <><ArrowUpRight className="h-3.5 w-3.5 text-rose-400 shrink-0"/>Overspend by {fmt(projectedExp - totalBudget)} if pace continues</>
-              : <><ArrowDownRight className="h-3.5 w-3.5 text-emerald-400 shrink-0"/>Save {fmt(totalBudget - projectedExp)} vs budget if pace continues</>
-            }
+          <div className="flex justify-between text-xs">
+            <span>{projectedExp > totalBudget ? 'Over your budget' : 'Under your budget'} of {fmt(totalBudget)}</span>
+            <span className={cn('font-bold tabular-nums', projectedExp > totalBudget ? 'text-rose-500' : 'text-emerald-500')}>by {fmt(totalBudget - projectedExp)}</span>
           </div>
         </div>
       )}

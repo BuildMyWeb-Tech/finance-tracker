@@ -6,7 +6,7 @@
  * ✅ All existing expand/collapse row behaviour preserved
  */
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useFinance } from '@/contexts/FinanceContext';
 import { useAppData } from '@/hooks/useAppData';
 import { getOverspendCategories, getMonthTransactions } from '@/lib/financial-store';
@@ -161,9 +161,19 @@ export default function BudgetPage() {
       }));
   }, [allRowsFlat, overallActual]);
 
-  const warnings = allRowsFlat
-    .filter(c => c.budget > 0 && c.percent >= 80)
-    .sort((a, b) => b.percent - a.percent);
+  // Pop-up warnings at the top of the screen, once per category per month
+  const alertedRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    allRowsFlat.forEach(c => {
+      const key = `${selectedYear}-${selectedMonth}-${c.category}`;
+      if (c.budget <= 0 || c.percent < 80 || alertedRef.current.has(key)) return;
+      alertedRef.current.add(key);
+      const msg = c.overspent
+        ? `${c.category} over by ₹${(c.actual - c.budget).toLocaleString('en-IN')}`
+        : `${c.category} at ${Math.round(c.percent)}% of budget`;
+      toast.warning(msg, { id: key, position: 'top-center', duration: 5000 });
+    });
+  }, [allRowsFlat, selectedYear, selectedMonth]);
 
   // ── 6-month sparkline data per category ──────────────────────────────────
   const sparklineData = useMemo(() => {
@@ -195,23 +205,6 @@ export default function BudgetPage() {
           <MonthSelector />
         </div>
       </div>
-
-      {/* ── Warnings ── */}
-      {warnings.length > 0 && (
-        <div className="glass-card rounded-xl p-3 mx-2 border border-warning/30">
-          <p className="text-xs font-semibold flex items-center gap-1.5 mb-2">
-            <AlertTriangle className="h-3.5 w-3.5 text-warning" /> Warnings ({warnings.length})
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {warnings.map(c => (
-              <span key={c.category} className={cn('text-[11px] rounded-lg px-2 py-1',
-                c.overspent ? 'bg-destructive/10 text-destructive' : 'bg-warning/10 text-warning')}>
-                {c.category} {c.overspent ? `over by ${fmt(c.actual - c.budget)}` : `at ${Math.round(c.percent)}%`}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* TOP 3 SUMMARY CARDS */}
       <div className="grid grid-cols-3 gap-2 px-2">

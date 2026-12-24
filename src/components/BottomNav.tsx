@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard, ArrowLeftRight, TrendingUp,
-  PieChart, BarChart3, Settings, Menu,
+  PieChart, BarChart3, Settings, Menu, CalendarClock, BookOpen,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -11,6 +11,8 @@ const navItems = [
   { to: '/income',       icon: TrendingUp,      label: 'Income'   },
   { to: '/budget',       icon: PieChart,        label: 'Expenses' },
   { to: '/reports',      icon: BarChart3,       label: 'Reports'  },
+  { to: '/plan',         icon: CalendarClock,   label: 'Plan'     },
+  { to: '/ledger',       icon: BookOpen,        label: 'Ledger'   },
   { to: '/settings',     icon: Settings,        label: 'Settings' },
 ];
 
@@ -32,7 +34,7 @@ export default function BottomNav({ onSearchOpen, onMenuOpen }: BottomNavProps) 
             end={to === '/'}
             className={({ isActive }) =>
               cn(
-                'flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl transition-all min-w-0 shrink-0 relative',
+                'flex flex-1 flex-col items-center gap-0.5 py-1 rounded-xl transition-all min-w-0 relative',
                 isActive ? 'text-[#C9A84C]' : 'text-white/35 hover:text-white/70',
               )
             }
@@ -59,7 +61,7 @@ export default function BottomNav({ onSearchOpen, onMenuOpen }: BottomNavProps) 
         {/* Menu button */}
         <button
           onClick={onMenuOpen}
-          className="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-white/35 hover:text-white/70 transition-all"
+          className="flex flex-1 min-w-0 flex-col items-center gap-0.5 py-1 rounded-xl text-white/35 hover:text-white/70 transition-all"
         >
           <div className="h-6 w-6 rounded-lg flex items-center justify-center">
             <Menu className="h-3.5 w-3.5" />
