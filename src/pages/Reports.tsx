@@ -14,8 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import {
-  TrendingUp, TrendingDown, Wallet, ArrowUpRight, ArrowDownRight,
-  Home, CreditCard, BarChart2, Pencil, Check, X, AlertCircle,
+  BarChart2, Pencil, Check, X, AlertCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -101,11 +100,6 @@ export default function Reports() {
     return total;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [realBalances, state.transactions, state.accountBalances, selectedYear, selectedMonth]);
-
-  const prevMonth  = selectedMonth === 1 ? 12 : selectedMonth - 1;
-  const prevYear   = selectedMonth === 1 ? selectedYear - 1 : selectedYear;
-  const prevTotals = getTotalBalance(state.transactions, prevYear, prevMonth, state.initialBalances, state.accountBalances);
-  const diff       = overallClosing - prevTotals.closing;
 
   const fmt       = (n: number) => `₹${Math.abs(n).toLocaleString('en-IN')}`;
   const fmtSigned = (n: number) => `${n >= 0 ? '+' : '-'}₹${Math.abs(n).toLocaleString('en-IN')}`;
@@ -251,7 +245,7 @@ export default function Reports() {
     <div className="pb-20 px-4 pt-4 max-w-lg mx-auto space-y-4 animate-slide-up">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-foreground">Monthly Summary</h1>
+        <h1 className="text-xl font-bold text-foreground">Account Balance</h1>
         <MonthSelector />
       </div>
 
@@ -279,7 +273,7 @@ export default function Reports() {
             )}
           >
             {tab === 'summary'
-              ? '📊 Monthly Summary'
+              ? '📊 Account Balance'
               : <><BarChart2 className="h-3 w-3" /> Overspend Analytics</>}
           </button>
         ))}
@@ -292,52 +286,6 @@ export default function Reports() {
         </>
       ) : (
         <>
-          {/* ── Balance Flow ───────────────────────────────────────────────── */}
-          <div className="glass-card rounded-xl overflow-hidden inline-block w-full max-w-xs">
-            <div className="px-3 pt-3 pb-1.5">
-              <p className="text-[9px] font-bold text-primary uppercase tracking-widest">Balance Flow</p>
-            </div>
-            <div className="px-3 pb-3 space-y-0">
-              <div className="flex items-center justify-between py-1.5 border-b border-border/20">
-                <div className="flex items-center gap-1.5">
-                  <Wallet className="h-3 w-3 text-muted-foreground shrink-0" />
-                  <span className="text-xs text-muted-foreground">Opening</span>
-                </div>
-                <span className="text-xs font-semibold tabular-nums">{fmt(overallOpening)}</span>
-              </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-border/20">
-                <div className="flex items-center gap-1.5">
-                  <TrendingUp className="h-3 w-3 text-success shrink-0" />
-                  <span className="text-xs text-muted-foreground">Income</span>
-                </div>
-                <span className="text-xs font-semibold text-success tabular-nums">+{fmt(totals.income)}</span>
-              </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-border/20">
-                <div className="flex items-center gap-1.5">
-                  <TrendingDown className="h-3 w-3 text-destructive shrink-0" />
-                  <span className="text-xs text-muted-foreground">Expense</span>
-                </div>
-                <span className="text-xs font-semibold text-destructive tabular-nums">-{fmt(totals.expense)}</span>
-              </div>
-              <div className="flex items-center justify-between pt-2">
-                <div className="flex items-center gap-1.5">
-                  <Wallet className={cn('h-3 w-3', overallClosing >= overallOpening ? 'text-success' : 'text-destructive')} />
-                  <span className="text-xs font-bold">Closing</span>
-                </div>
-                <div className="text-right">
-                  <p className={cn('text-sm font-bold tabular-nums', overallClosing >= overallOpening ? 'text-success' : 'text-destructive')}>
-                    {fmt(overallClosing)}
-                  </p>
-                  <p className={cn('text-[9px] flex items-center gap-0.5 justify-end', diff >= 0 ? 'text-success' : 'text-destructive')}>
-                    {diff >= 0 ? <ArrowUpRight className="h-2.5 w-2.5" /> : <ArrowDownRight className="h-2.5 w-2.5" />}
-                    {fmtSigned(diff)} vs last month
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-
           {/* ── Savings rate — only when multiple groups ───────────────── */}
           {transactionGroups.length > 1 && (
             <div className="glass-card rounded-xl p-4">

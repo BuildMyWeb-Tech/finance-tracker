@@ -44,6 +44,7 @@ interface FinanceContextType {
   setSummaryConfig: (cfg: SummaryConfig) => Promise<void>;
   setPaydayDate: (day: number) => Promise<void>;
   setCurrentSavings: (amount: number) => Promise<void>;
+  setCurrentEmiPaid: (amount: number) => Promise<void>;
   missingMoneyLog: MissingMoneyEntry[];
   logMissingMoney: (date: string, amount: number) => void;
   migrateData: () => Promise<{ success: boolean; message: string }>;
@@ -265,6 +266,11 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     if (!await saveConfig('currentSavings', amount, userId)) toast.error('Savings could not be saved to the database');
   }, [userId]);
 
+  const setCurrentEmiPaid = useCallback(async (amount: number) => {
+    setState(s => ({ ...s, currentEmiPaid: amount }));
+    if (!await saveConfig('currentEmiPaid', amount, userId)) toast.error('EMI paid could not be saved to the database');
+  }, [userId]);
+
   const setSummaryConfig = useCallback(async (cfg: SummaryConfig) => {
     setState(s => ({ ...s, summaryConfig: cfg }));
     await saveConfig('summaryConfig', cfg, userId);
@@ -313,6 +319,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       setSummaryConfig,
       setPaydayDate,
       setCurrentSavings,
+      setCurrentEmiPaid,
       missingMoneyLog, logMissingMoney,
       migrateData, refreshFromCloud,
       selectedYear, selectedMonth, setSelectedYear, setSelectedMonth,

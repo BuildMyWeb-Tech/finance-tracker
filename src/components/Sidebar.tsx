@@ -3,8 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, ArrowLeftRight, TrendingUp, PieChart, BarChart3,
-  Settings, BarChart2, BookOpen, LogOut, X,
-  FileSpreadsheet, CalendarClock,
+  Settings, BarChart2, BookOpen, LogOut, X, CalendarClock,
 } from 'lucide-react';
 
 const navItems = [
@@ -14,7 +13,6 @@ const navItems = [
   { to: '/budget',       icon: PieChart,        label: 'Expenses'    },
   { to: '/reports',      icon: BarChart3,       label: 'Reports'     },
   { to: '/plan',         icon: CalendarClock,   label: 'Plan'        },
-  { to: '/summary',      icon: FileSpreadsheet, label: 'Summary'     },
   { to: '/ledger',       icon: BookOpen,        label: 'Ledger'      },
   { to: '/settings',     icon: Settings,        label: 'Settings'    },
 ];

@@ -306,7 +306,7 @@ export default function Transactions() {
   const [filterAccount, setFilterAccount]   = useState('all');
   const [filterDate, setFilterDate]         = useState('');
   const [page, setPage]                     = useState(1);
-  const [filtersOpen, setFiltersOpen]       = useState(false);
+  const [filtersOpen, setFiltersOpen]       = useState(() => localStorage.getItem('txn-filters-open') === '1');
   const [editTarget, setEditTarget]         = useState<Transaction | null>(null);
   const navigate = useNavigate();
   const [copyTarget, setCopyTarget]         = useState<Transaction | null>(null);
@@ -462,7 +462,7 @@ export default function Transactions() {
         </div>
         {/* Filter toggle — mobile only */}
         <button
-          onClick={() => setFiltersOpen(o => !o)}
+          onClick={() => { localStorage.setItem('txn-filters-open', filtersOpen ? '0' : '1'); setFiltersOpen(!filtersOpen); }}
           className={cn(
             'lg:hidden h-9 w-9 rounded-xl flex items-center justify-center transition-all shrink-0 border',
             filtersOpen || hasActiveFilters

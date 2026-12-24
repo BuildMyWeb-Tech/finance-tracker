@@ -9,6 +9,8 @@
  */
 
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import SummaryPage from './SummaryPage';
 import { useFinance } from '@/contexts/FinanceContext';
 import { saveConfig } from '@/lib/supabase-store';
 import { useAuth } from '@/contexts/AuthContext';
@@ -117,6 +119,26 @@ function avg(nums: number[]) {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function LedgerPage() {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'summary' ? 'summary' : 'ledger';
+
+  return (
+    <>
+      <div className="flex gap-1 bg-muted/30 rounded-xl p-1 max-w-lg mx-3 sm:mx-auto mt-3">
+        {(['ledger', 'summary'] as const).map(t => (
+          <button key={t} onClick={() => setParams(t === 'summary' ? { tab: t } : {})}
+            className={cn('flex-1 text-xs font-semibold rounded-lg py-2 capitalize transition-all',
+              tab === t ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+            {t}
+          </button>
+        ))}
+      </div>
+      {tab === 'summary' ? <SummaryPage /> : <LedgerView />}
+    </>
+  );
+}
+
+function LedgerView() {
   const { state, addTransaction } = useFinance();
   const { config, setConfig, loaded } = useLedgerConfig();
   const [year, setYear] = useState(new Date().getFullYear());

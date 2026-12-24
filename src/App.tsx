@@ -4,7 +4,7 @@
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -29,7 +29,6 @@ import NotFound from "./pages/NotFound";
 import LoginPage from "./pages/LoginPage";
 import LedgerPage from "./pages/LedgerPage";
 import AnalysisPage from "./pages/AnalysisPage";
-import SummaryPage from "./pages/SummaryPage";
 import PlanPage from "./pages/PlanPage";
 
 const queryClient = new QueryClient();
@@ -241,7 +240,7 @@ function AppContent() {
             <Route path="/reports" element={<Reports />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/ledger" element={<LedgerPage />} />
-            <Route path="/summary" element={<SummaryPage />} />
+            <Route path="/summary" element={<Navigate to="/ledger?tab=summary" replace />} />
             <Route path="/plan" element={<PlanPage />} />
             <Route path="/analysis" element={<AnalysisPage />} />
             <Route path="*" element={<NotFound />} />

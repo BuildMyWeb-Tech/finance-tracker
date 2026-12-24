@@ -167,6 +167,8 @@ export interface FinancialState {
   paydayDate?: number;
   // Manually entered current savings total
   currentSavings?: number;
+  // Manually entered EMI amount already paid
+  currentEmiPaid?: number;
 }
 
 export interface SummaryGroup {

@@ -6,7 +6,7 @@
  * ✅ All existing expand/collapse row behaviour preserved
  */
 
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo } from 'react';
 import { useFinance } from '@/contexts/FinanceContext';
 import { useAppData } from '@/hooks/useAppData';
 import { getOverspendCategories, getMonthTransactions } from '@/lib/financial-store';
@@ -51,7 +51,6 @@ export default function BudgetPage() {
   const { state, selectedYear, selectedMonth, setBudget } = useFinance();
   const [timeRange, setTimeRange] = useState<TimeRange>('monthly');
   const [usageExpanded, setUsageExpanded] = useState(false);
-  const alertedRef = useRef<Set<string>>(new Set());
 
   const { transactionGroups, expenseCategoriesByGroup } = useAppData();
   const customExpense = state.expenseSources || [];
@@ -162,19 +161,9 @@ export default function BudgetPage() {
       }));
   }, [allRowsFlat, overallActual]);
 
-  // ── Overspend alert toasts (fire once per category per month) ──────────────
-  useEffect(() => {
-    const key = `${selectedYear}-${selectedMonth}`;
-    allRowsFlat.forEach(c => {
-      if (c.budget > 0 && c.percent >= 80 && !alertedRef.current.has(`${key}-${c.category}`)) {
-        alertedRef.current.add(`${key}-${c.category}`);
-        const msg = c.overspent
-          ? `⚠ ${c.category} overspent by ₹${(c.actual - c.budget).toLocaleString('en-IN')}`
-          : `⚠ ${c.category} at ${Math.round(c.percent)}% of budget`;
-        toast.warning(msg, { duration: 4000 });
-      }
-    });
-  }, [allRowsFlat, selectedYear, selectedMonth]);
+  const warnings = allRowsFlat
+    .filter(c => c.budget > 0 && c.percent >= 80)
+    .sort((a, b) => b.percent - a.percent);
 
   // ── 6-month sparkline data per category ──────────────────────────────────
   const sparklineData = useMemo(() => {
@@ -206,6 +195,23 @@ export default function BudgetPage() {
           <MonthSelector />
         </div>
       </div>
+
+      {/* ── Warnings ── */}
+      {warnings.length > 0 && (
+        <div className="glass-card rounded-xl p-3 mx-2 border border-warning/30">
+          <p className="text-xs font-semibold flex items-center gap-1.5 mb-2">
+            <AlertTriangle className="h-3.5 w-3.5 text-warning" /> Warnings ({warnings.length})
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {warnings.map(c => (
+              <span key={c.category} className={cn('text-[11px] rounded-lg px-2 py-1',
+                c.overspent ? 'bg-destructive/10 text-destructive' : 'bg-warning/10 text-warning')}>
+                {c.category} {c.overspent ? `over by ${fmt(c.actual - c.budget)}` : `at ${Math.round(c.percent)}%`}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* TOP 3 SUMMARY CARDS */}
       <div className="grid grid-cols-3 gap-2 px-2">
@@ -295,22 +301,22 @@ export default function BudgetPage() {
 
       {/* ── DYNAMIC GROUP EXPENSE TABLES ── */}
       {groupData.map(({ group: g, rows, totalBudget, totalActual, totalBalance, overspendAmt }) => (
-        <div key={g.id} className="glass-card rounded-xl p-4 mx-2 overflow-x-auto">
+        <div key={g.id} className="glass-card rounded-xl p-2 sm:p-4 sm:mx-2">
           <div className="flex items-center gap-2 mb-3">
             <span className="text-lg">{g.emoji}</span>
             <h2 className="text-sm font-semibold text-foreground">{g.label} Expenses</h2>
             <span className="text-[10px] text-muted-foreground ml-auto">Tap row to expand</span>
           </div>
-          <div className="min-w-[520px]">
-            <div className="flex items-center gap-3 text-xs text-muted-foreground px-2 mb-2 font-semibold border-b border-border/40 pb-2">
-              <span className="w-5 shrink-0" />
-              <span className="flex-1 min-w-[100px]">Category</span>
-              <span className="w-24 text-right shrink-0">Budget</span>
-              <span className="w-24 text-right shrink-0">Actual</span>
-              <span className="w-24 text-right shrink-0">Balance</span>
-              <span className="w-20 text-right shrink-0">Overspend</span>
+          <div>
+            <div className="flex items-center gap-1.5 sm:gap-3 text-[10px] sm:text-xs text-muted-foreground px-1 sm:px-2 mb-2 font-semibold border-b border-border/40 pb-2">
+              <span className="w-3.5 sm:w-5 shrink-0" />
+              <span className="flex-1 min-w-0 sm:min-w-[100px]">Category</span>
+              <span className="w-[3.6rem] sm:w-24 text-right shrink-0">Budget</span>
+              <span className="w-[3.6rem] sm:w-24 text-right shrink-0">Actual</span>
+              <span className="w-[3.6rem] sm:w-24 text-right shrink-0">Balance</span>
+              <span className="hidden sm:block w-20 text-right shrink-0">Overspend</span>
               <span className="w-16 text-right shrink-0 hidden sm:block">6M Trend</span>
-              <span className="w-4 shrink-0" />
+              <span className="w-3 sm:w-4 shrink-0" />
             </div>
 
             {rows.length === 0 ? (
@@ -327,15 +333,15 @@ export default function BudgetPage() {
                     <div key={c.category}>
                       <button
                         className={cn(
-                          'w-full rounded-lg px-2 py-2 transition-colors text-left',
+                          'w-full rounded-lg px-1 sm:px-2 py-2 transition-colors text-left',
                           c.overspent ? 'bg-destructive/8' : c.percent >= 80 ? 'bg-warning/8' : 'hover:bg-muted/20',
                           isExpanded ? 'rounded-b-none border-b-0' : '',
                         )}
                         onClick={() => setExpandedCategory(isExpanded ? null : c.category)}
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-1.5 sm:gap-3">
                           {statusIcon(c)}
-                          <span className="flex-1 text-xs font-medium text-foreground min-w-[100px] truncate text-left">
+                          <span className="flex-1 text-[11px] sm:text-xs font-medium text-foreground min-w-[100px] truncate text-left">
                             {c.category}
                             {txns.length > 0 && (
                               <span className="ml-1.5 text-[9px] bg-muted/80 text-muted-foreground rounded px-1 py-0.5">
@@ -354,19 +360,19 @@ export default function BudgetPage() {
                             </div>
                           ) : (
                             <button
-                              className="w-24 text-right text-xs text-muted-foreground hover:text-primary flex items-center justify-end gap-0.5 group shrink-0"
+                              className="w-[3.6rem] sm:w-24 text-right text-[11px] sm:text-xs text-muted-foreground hover:text-primary flex items-center justify-end gap-0.5 group shrink-0"
                               onClick={e => { e.stopPropagation(); setEditing(c.category); setEditValue(String(c.budget)); }}>
                               {fmt(c.budget)}<Pencil className="h-2.5 w-2.5 opacity-0 group-hover:opacity-60" />
                             </button>
                           )}
-                          <span className={cn('w-24 text-right text-xs font-semibold shrink-0', c.actual > 0 ? 'text-foreground' : 'text-muted-foreground')}>
+                          <span className={cn('w-[3.6rem] sm:w-24 text-right text-[11px] sm:text-xs font-semibold shrink-0', c.actual > 0 ? 'text-foreground' : 'text-muted-foreground')}>
                             {fmt(c.actual)}
                           </span>
-                          <span className={cn('w-24 text-right text-xs font-bold shrink-0',
+                          <span className={cn('w-[3.6rem] sm:w-24 text-right text-[11px] sm:text-xs font-bold shrink-0',
                             c.remaining < 0 ? 'text-destructive' : c.remaining < c.budget * 0.2 ? 'text-warning' : 'text-success')}>
                             {fmtBal(c.remaining)}
                           </span>
-                          <span className={cn('w-20 text-right text-xs font-bold shrink-0', overspendRow > 0 ? 'text-destructive' : 'text-muted-foreground')}>
+                          <span className={cn('hidden sm:block w-20 text-right text-[11px] sm:text-xs font-bold shrink-0', overspendRow > 0 ? 'text-destructive' : 'text-muted-foreground')}>
                             {overspendRow > 0 ? fmt(overspendRow) : '—'}
                           </span>
                           {/* 6-month sparkline */}
@@ -382,13 +388,13 @@ export default function BudgetPage() {
                               </LineChart>
                             </ResponsiveContainer>
                           </div>
-                          <div className="w-4 shrink-0 flex justify-center">
+                          <div className="w-3 sm:w-4 shrink-0 flex justify-center">
                             {txns.length > 0 && (isExpanded
                               ? <ChevronUp className="h-3 w-3 text-muted-foreground" />
                               : <ChevronDown className="h-3 w-3 text-muted-foreground" />)}
                           </div>
                         </div>
-                        <div className="mt-1.5 ml-8 mr-4">
+                        <div className="mt-1.5 ml-5 sm:ml-8 mr-4">
                           <Progress value={Math.min(c.percent, 100)}
                             className={cn('h-1',
                               c.overspent ? '[&>div]:bg-destructive' :
@@ -420,17 +426,17 @@ export default function BudgetPage() {
             )}
 
             {rows.length > 0 && (
-              <div className="flex items-center gap-3 px-2 pt-3 mt-2 border-t border-border/50 text-xs font-bold bg-muted/30 rounded-lg py-2">
-                <span className="w-5 shrink-0" />
-                <span className="flex-1 min-w-[100px]">Total {g.label} Expenses</span>
-                <span className="w-24 text-right shrink-0">{fmt(totalBudget)}</span>
-                <span className="w-24 text-right text-destructive shrink-0">{fmt(totalActual)}</span>
-                <span className={cn('w-24 text-right shrink-0', totalBalance >= 0 ? 'text-success' : 'text-destructive')}>{fmtBal(totalBalance)}</span>
-                <span className={cn('w-20 text-right shrink-0', overspendAmt > 0 ? 'text-destructive' : 'text-muted-foreground')}>
+              <div className="flex items-center gap-1.5 sm:gap-3 px-1 sm:px-2 pt-3 mt-2 border-t border-border/50 text-[11px] sm:text-xs font-bold bg-muted/30 rounded-lg py-2">
+                <span className="w-3.5 sm:w-5 shrink-0" />
+                <span className="flex-1 min-w-0 sm:min-w-[100px]">Total {g.label} Expenses</span>
+                <span className="w-[3.6rem] sm:w-24 text-right shrink-0">{fmt(totalBudget)}</span>
+                <span className="w-[3.6rem] sm:w-24 text-right text-destructive shrink-0">{fmt(totalActual)}</span>
+                <span className={cn('w-[3.6rem] sm:w-24 text-right shrink-0', totalBalance >= 0 ? 'text-success' : 'text-destructive')}>{fmtBal(totalBalance)}</span>
+                <span className={cn('hidden sm:block w-20 text-right shrink-0', overspendAmt > 0 ? 'text-destructive' : 'text-muted-foreground')}>
                   {overspendAmt > 0 ? fmt(overspendAmt) : '—'}
                 </span>
                 <span className="w-16 shrink-0 hidden sm:block" />
-                <span className="w-4 shrink-0" />
+                <span className="w-3 sm:w-4 shrink-0" />
               </div>
             )}
           </div>

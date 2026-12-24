@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   LayoutDashboard, ArrowLeftRight, TrendingUp, PieChart, BarChart3,
-  Settings, CalendarClock, FileSpreadsheet, BookOpen, LogOut,
+  Settings, CalendarClock, BookOpen, LogOut,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import TransactionForm from '@/components/TransactionForm';
@@ -15,7 +15,6 @@ const navItems = [
   { to: '/budget',       icon: PieChart,        label: 'Expenses'     },
   { to: '/reports',      icon: BarChart3,       label: 'Reports'      },
   { to: '/plan',         icon: CalendarClock,   label: 'Plan'         },
-  { to: '/summary',      icon: FileSpreadsheet, label: 'Summary'      },
   { to: '/ledger',       icon: BookOpen,        label: 'Ledger'       },
   { to: '/settings',     icon: Settings,        label: 'Settings'     },
 ];

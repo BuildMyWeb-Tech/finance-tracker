@@ -5,6 +5,7 @@ import { useState, useMemo } from 'react';
 import { useFinance } from '@/contexts/FinanceContext';
 import { useAppData } from '@/hooks/useAppData';
 import { cn } from '@/lib/utils';
+import TrackerCard from '@/components/TrackerCard';
 import { getTotalBalance, daysUntilPayday } from '@/lib/financial-store';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
@@ -38,7 +39,7 @@ const PRESET_BILLS = [
 ];
 
 export default function PlanPage() {
-  const { state, addRecurring, deleteRecurring, setPaydayDate, addTransaction, setCurrentSavings } = useFinance();
+  const { state, addRecurring, deleteRecurring, setPaydayDate, addTransaction, setCurrentSavings, setCurrentEmiPaid } = useFinance();
   const { expenseCategoriesByGroup, incomeCategoriesByGroup } = useAppData();
   const expenseCategories = Object.values(expenseCategoriesByGroup).flat().sort();
   const incomeCategories  = Object.values(incomeCategoriesByGroup).flat().sort();
@@ -48,8 +49,6 @@ export default function PlanPage() {
   const [paydayInput,   setPaydayInput]   = useState(String(paydayDate));
   const [addingBill,    setAddingBill]     = useState(false);
   const [billForm,      setBillForm]       = useState({ category: '', amount: '', dayOfMonth: '1', notes: '', type: 'expense' as 'expense' | 'income', person: '' });
-  const [editSavings,   setEditSavings]    = useState(false);
-  const [savingsInput,  setSavingsInput]   = useState('');
   const [showAllBills,  setShowAllBills]   = useState(false);
   const [showPresets,   setShowPresets]    = useState(false);
   const [presetEdits,   setPresetEdits]    = useState<Record<string, { amount: string; day: string }>>(
@@ -105,10 +104,28 @@ export default function PlanPage() {
   const perDayLeft   = Math.floor(budgetLeft / (daysInMon - todayDay + 1));
   const monthName    = today.toLocaleDateString('en-IN', { month: 'short' });
 
-  // ── Savings ──
-  const savingsViaCategory = state.transactions
-    .filter(t => t.type === 'expense' && /saving/i.test(t.category))
-    .reduce((s, t) => s + t.amount, 0);
+  // ── Savings & EMI ── matching expenses across all months and years
+  const savingsTxns = state.transactions.filter(t => t.type === 'expense' && /saving/i.test(t.category));
+  const emiTxns     = state.transactions.filter(t => t.type === 'expense' && /\bemi\b/i.test(t.category));
+  const sumOf = (list: typeof state.transactions) => list.reduce((s, t) => s + t.amount, 0);
+
+  // ── Weekly totals ── days 1-7, 8-14, 15-21, 22-28, 29-end
+  const weeks = Array.from({ length: Math.ceil(daysInMon / 7) }, (_, i) => {
+    const from = i * 7 + 1, to = Math.min(from + 6, daysInMon);
+    const spent = monthTxns
+      .filter(t => t.type === 'expense' && Number(t.date.slice(8, 10)) >= from && Number(t.date.slice(8, 10)) <= to)
+      .reduce((s, t) => s + t.amount, 0);
+    return { n: i + 1, from, to, spent, budget: Math.round(totalBudget * (to - from + 1) / daysInMon), started: from <= todayDay, done: to < todayDay };
+  });
+  const startedSpend = weeks.filter(w => w.started).map(w => w.spent);
+  const doneSpend    = weeks.filter(w => w.done).map(w => w.spent);
+  const highWeek     = Math.max(0, ...startedSpend);
+  const lowWeek      = doneSpend.length > 1 ? Math.min(...doneSpend) : -1;
+  const weekTag = (w: (typeof weeks)[0]) =>
+    !w.started ? { label: 'Upcoming', cls: 'bg-muted/50 text-muted-foreground' }
+    : w.spent > 0 && w.spent === highWeek ? { label: 'High', cls: 'bg-rose-500/15 text-rose-500' }
+    : w.done && w.spent === lowWeek ? { label: 'Low', cls: 'bg-emerald-500/15 text-emerald-600' }
+    : { label: w.done ? 'Normal' : 'Running', cls: 'bg-blue-500/10 text-blue-500' };
 
   // ── Pace ──
   const daysElapsed  = Math.max(1, todayDay);
@@ -222,11 +239,6 @@ export default function PlanPage() {
     toast.success(`${cat} added`);
   };
 
-  const saveSavings = async () => {
-    await setCurrentSavings(Number(savingsInput) || 0);
-    setEditSavings(false);
-  };
-
   const categories = billForm.type === 'expense' ? expenseCategories : incomeCategories;
 
   return (
@@ -318,8 +330,8 @@ export default function PlanPage() {
           <Zap className="h-4 w-4 text-amber-400" />
           <h2 className="text-sm font-semibold">Daily Spending Pulse</h2>
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          <div className="bg-muted/30 rounded-xl p-2.5 text-center">
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+          <div className="bg-muted/30 rounded-xl p-2 text-center">
             <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-1">Today</p>
             <p className={cn('text-sm font-bold tabular-nums', todayExp > safeToday && safeToday > 0 ? 'text-rose-400' : 'text-foreground')}>{fmt(todayExp)}</p>
             <p className="text-[9px] text-muted-foreground mt-0.5">{todayTxns.filter(t => t.type === 'expense').length} txns</p>
@@ -334,27 +346,20 @@ export default function PlanPage() {
             <p className={cn('text-sm font-bold tabular-nums', dailyAvg > dailyBudget && dailyBudget > 0 ? 'text-rose-400' : 'text-foreground')}>{fmt(dailyAvg)}</p>
             <p className="text-[9px] text-muted-foreground mt-0.5">budget {fmt(dailyBudget)}</p>
           </div>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <div className="col-span-2 bg-muted/30 rounded-xl p-2.5 flex items-center justify-between">
-            <div>
-              <p className="text-[9px] text-muted-foreground uppercase tracking-wide">Spent 1–{todayDay} {monthName}</p>
-              <p className="text-sm font-bold tabular-nums">{fmt(totalMonthExp)}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-[9px] text-muted-foreground uppercase tracking-wide">Average per day</p>
-              <p className="text-sm font-bold tabular-nums">{fmt(dailyAvg)}</p>
-            </div>
+          <div className="bg-muted/30 rounded-xl p-2 text-center">
+            <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-1">1–{todayDay} {monthName}</p>
+            <p className="text-sm font-bold tabular-nums">{fmt(totalMonthExp)}</p>
+            <p className="text-[9px] text-muted-foreground mt-0.5">spent</p>
           </div>
-          <div className="bg-muted/30 rounded-xl p-2.5">
-            <p className="text-[9px] text-muted-foreground uppercase tracking-wide">Highest day</p>
+          <div className="bg-muted/30 rounded-xl p-2 text-center">
+            <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-1">Top day</p>
             <p className="text-sm font-bold tabular-nums">{topDay ? fmt(topDay[1]) : '—'}</p>
-            <p className="text-[9px] text-muted-foreground">{topDay ? `${Number(topDay[0].slice(8, 10))} ${monthName}` : 'No spend yet'}</p>
+            <p className="text-[9px] text-muted-foreground mt-0.5">{topDay ? `${Number(topDay[0].slice(8, 10))} ${monthName}` : 'none'}</p>
           </div>
-          <div className="bg-muted/30 rounded-xl p-2.5">
-            <p className="text-[9px] text-muted-foreground uppercase tracking-wide">No-spend days</p>
+          <div className="bg-muted/30 rounded-xl p-2 text-center">
+            <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-1">No-spend</p>
             <p className="text-sm font-bold tabular-nums">{noSpendDays}</p>
-            <p className="text-[9px] text-muted-foreground">of {todayDay} days</p>
+            <p className="text-[9px] text-muted-foreground mt-0.5">of {todayDay} days</p>
           </div>
         </div>
         {/* Weekly bar */}
@@ -369,6 +374,38 @@ export default function PlanPage() {
             </div>
           </div>
         )}
+      </div>
+
+      {/* ── Weekly Totals ── */}
+      <div className="surface rounded-2xl p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <BarChart3 className="h-4 w-4 text-[#C9A84C]" />
+          <h2 className="text-sm font-semibold">Week by Week · {monthName}</h2>
+        </div>
+        {weeks.map(w => {
+          const tag = weekTag(w);
+          const over = w.budget > 0 && w.spent > w.budget;
+          return (
+            <div key={w.n} className="space-y-1">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="font-medium">Week {w.n}</span>
+                  <span className="text-[10px] text-muted-foreground">{w.from === w.to ? w.from : `${w.from}–${w.to}`}</span>
+                  <span className={cn('text-[9px] px-1.5 py-0.5 rounded-full font-semibold', tag.cls)}>{tag.label}</span>
+                  {over && <span className="text-[9px] px-1.5 py-0.5 rounded-full font-semibold bg-rose-500 text-white">Over</span>}
+                </div>
+                <span className="tabular-nums shrink-0">
+                  <span className={cn('font-bold', over && 'text-rose-500')}>{fmt(w.spent)}</span>
+                  {w.budget > 0 && <span className="text-[10px] text-muted-foreground"> / {fmt(w.budget)}</span>}
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full bg-muted/40 overflow-hidden">
+                <div className={cn('h-full rounded-full', over ? 'bg-rose-500' : 'bg-emerald-500')}
+                  style={{ width: `${w.budget > 0 ? Math.min(100, (w.spent / w.budget) * 100) : 0}%` }} />
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* ── Spending Pace ── */}
@@ -453,39 +490,16 @@ export default function PlanPage() {
         </div>
       )}
 
-      {/* ── My Savings ── */}
-      <div className="surface rounded-2xl p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Wallet className="h-4 w-4 text-[#C9A84C]" />
-            <h2 className="text-sm font-semibold">My Savings</h2>
-          </div>
-          {editSavings ? (
-            <div className="flex items-center gap-1.5">
-              <Input type="number" value={savingsInput} onChange={e => setSavingsInput(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && saveSavings()}
-                className="w-28 h-7 text-xs text-center" placeholder="₹ amount" />
-              <button onClick={saveSavings} className="w-7 h-7 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-400"><Check className="h-3.5 w-3.5" /></button>
-              <button onClick={() => setEditSavings(false)} className="w-7 h-7 rounded-lg bg-muted/40 flex items-center justify-center text-muted-foreground"><X className="h-3.5 w-3.5" /></button>
-            </div>
-          ) : (
-            <button onClick={() => { setSavingsInput(String(state.currentSavings ?? '')); setEditSavings(true); }}
-              className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
-              <Edit3 className="h-3 w-3" /> Edit
-            </button>
-          )}
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <div className="bg-muted/30 rounded-xl p-3">
-            <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-1">Current savings</p>
-            <p className="text-sm font-bold tabular-nums">{fmt(state.currentSavings ?? 0)}</p>
-          </div>
-          <div className="bg-muted/30 rounded-xl p-3">
-            <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-1">Savings entries, all months</p>
-            <p className="text-sm font-bold tabular-nums">{fmt(savingsViaCategory)}</p>
-          </div>
-        </div>
-      </div>
+      <TrackerCard
+        title="My Savings" icon={<Wallet className="h-4 w-4 text-[#C9A84C]" />} inputLabel="Savings balance"
+        value={state.currentSavings ?? 0} onSave={setCurrentSavings}
+        entriesTotal={sumOf(savingsTxns)} entriesCount={savingsTxns.length}
+      />
+      <TrackerCard
+        title="My EMI" icon={<CalendarClock className="h-4 w-4 text-blue-400" />} inputLabel="EMI paid"
+        value={state.currentEmiPaid ?? 0} onSave={setCurrentEmiPaid}
+        entriesTotal={sumOf(emiTxns)} entriesCount={emiTxns.length}
+      />
 
       {/* ── Income Status ── */}
       {incSources.length > 0 && (

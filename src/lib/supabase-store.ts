@@ -44,10 +44,22 @@ export function saveLocalState(state: FinancialState, userId?: string): void {
 
 // ─── SUPABASE READS (user-scoped) ─────────────────────────────────────────────
 
+// Supabase returns at most 1000 rows per request, so read in pages
+async function fetchAllTransactions(userId: string) {
+  const rows: any[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from('transactions').select('*').eq('user_id', userId)
+      .order('date', { ascending: false }).order('id').range(from, from + 999);
+    if (error) return { data: null, error };
+    rows.push(...data);
+    if (data.length < 1000) return { data: rows, error: null };
+  }
+}
+
 export async function loadFromSupabase(userId: string): Promise<FinancialState> {
   try {
     const [txnRes, budgetRes, recurringRes, configRes] = await Promise.all([
-      supabase.from('transactions').select('*').eq('user_id', userId).order('date', { ascending: false }),
+      fetchAllTransactions(userId),
       supabase.from('budgets').select('*').eq('user_id', userId),
       supabase.from('recurring_entries').select('*').eq('user_id', userId),
       supabase.from('app_config').select('*').eq('user_id', userId),
@@ -123,6 +135,7 @@ export async function loadFromSupabase(userId: string): Promise<FinancialState> 
       summaryConfig: configMap['summaryConfig'],
       paydayDate: configMap['paydayDate'],
       currentSavings: configMap['currentSavings'],
+      currentEmiPaid: configMap['currentEmiPaid'],
     };
 
     saveLocalState(state, userId);
