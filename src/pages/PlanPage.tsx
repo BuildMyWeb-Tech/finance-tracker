@@ -5,12 +5,13 @@ import { useState, useMemo } from 'react';
 import { useFinance } from '@/contexts/FinanceContext';
 import { useAppData } from '@/hooks/useAppData';
 import { cn } from '@/lib/utils';
+import { getTotalBalance, daysUntilPayday } from '@/lib/financial-store';
 import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
   CalendarClock, Edit3, Check, X, Plus, Trash2,
-  TrendingUp, TrendingDown, Zap, Target, AlertCircle,
+  TrendingUp, Zap, Target, AlertCircle,
   ArrowUpRight, ArrowDownRight, Flame, CheckCircle2,
   Wallet, Sparkles, BarChart3, ChevronDown, ChevronUp,
 } from 'lucide-react';
@@ -18,20 +19,11 @@ import {
 const fmt  = (n: number) => `₹${Math.abs(n).toLocaleString('en-IN')}`;
 const fmtS = (n: number) => (n >= 0 ? `+₹${n.toLocaleString('en-IN')}` : `-₹${Math.abs(n).toLocaleString('en-IN')}`);
 
-function daysUntilPayday(pd: number): number {
-  const t = new Date();
-  const thisM = new Date(t.getFullYear(), t.getMonth(), pd);
-  if (thisM > t) return Math.ceil((thisM.getTime() - t.getTime()) / 86400000);
-  const nextM = new Date(t.getFullYear(), t.getMonth() + 1, pd);
-  return Math.ceil((nextM.getTime() - t.getTime()) / 86400000);
-}
-
 function getWeekStart(): Date {
   const d = new Date(); d.setDate(d.getDate() - d.getDay()); d.setHours(0,0,0,0); return d;
 }
 
-const SAVINGS_KEY = 'plan-savings-goal';
-function loadGoal(): number { try { return Number(localStorage.getItem(SAVINGS_KEY)) || 0; } catch { return 0; } }
+const ordinal = (n: number) => `${n}${[11, 12, 13].includes(n % 100) ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 
 // Pre-configured monthly bills for quick setup
 const PRESET_BILLS = [
@@ -46,7 +38,7 @@ const PRESET_BILLS = [
 ];
 
 export default function PlanPage() {
-  const { state, addRecurring, deleteRecurring, setPaydayDate } = useFinance();
+  const { state, addRecurring, deleteRecurring, setPaydayDate, addTransaction, setCurrentSavings } = useFinance();
   const { expenseCategoriesByGroup, incomeCategoriesByGroup } = useAppData();
   const expenseCategories = Object.values(expenseCategoriesByGroup).flat().sort();
   const incomeCategories  = Object.values(incomeCategoriesByGroup).flat().sort();
@@ -56,9 +48,8 @@ export default function PlanPage() {
   const [paydayInput,   setPaydayInput]   = useState(String(paydayDate));
   const [addingBill,    setAddingBill]     = useState(false);
   const [billForm,      setBillForm]       = useState({ category: '', amount: '', dayOfMonth: '1', notes: '', type: 'expense' as 'expense' | 'income', person: '' });
-  const [savingsGoal,   setSavingsGoal]    = useState(loadGoal);
-  const [editGoal,      setEditGoal]       = useState(false);
-  const [goalInput,     setGoalInput]      = useState('');
+  const [editSavings,   setEditSavings]    = useState(false);
+  const [savingsInput,  setSavingsInput]   = useState('');
   const [showAllBills,  setShowAllBills]   = useState(false);
   const [showPresets,   setShowPresets]    = useState(false);
   const [presetEdits,   setPresetEdits]    = useState<Record<string, { amount: string; day: string }>>(
@@ -80,7 +71,7 @@ export default function PlanPage() {
     const pm = month === 1 ? 12 : month - 1; const py = month === 1 ? year - 1 : year;
     return state.transactions.filter(t => t.year === py && t.month === pm);
   }, [state.transactions, year, month]);
-  const todayStr  = today.toISOString().slice(0, 10);
+  const todayStr  = `${year}-${String(month).padStart(2, '0')}-${String(todayDay).padStart(2, '0')}`;
   const todayTxns = useMemo(() => monthTxns.filter(t => t.date === todayStr), [monthTxns, todayStr]);
   const weekStart = getWeekStart();
   const weekTxns  = useMemo(() => monthTxns.filter(t => new Date(t.date) >= weekStart), [monthTxns]);
@@ -98,10 +89,26 @@ export default function PlanPage() {
   const totalBudget   = expSources.reduce((s,r) => s+r.defaultBudget, 0);
   const totalExpected = incSources.reduce((s,r) => s+r.defaultExpected, 0);
 
-  // ── Safe to spend ──
-  const daysLeft   = Math.max(1, daysUntilPayday(paydayDate));
-  const budgetLeft = Math.max(0, totalBudget - totalMonthExp);
-  const safeToday  = totalBudget > 0 ? Math.max(0, Math.floor(budgetLeft / daysLeft)) : 0;
+  // ── Safe to spend ── previous balance + income received - expenses, spread until payday
+  const balance     = getTotalBalance(state.transactions, year, month, state.initialBalances, state.accountBalances);
+  const daysLeft    = daysUntilPayday(paydayDate);
+  const budgetLeft  = Math.max(0, totalBudget - totalMonthExp);
+  const safeToday   = Math.max(0, Math.floor(balance.closing / daysLeft));
+  const yetToCome   = Math.max(0, totalExpected - totalMonthInc);
+
+  // ── Month so far ──
+  const spendByDay: Record<string, number> = {};
+  monthTxns.filter(t => t.type === 'expense').forEach(t => { spendByDay[t.date] = (spendByDay[t.date] ?? 0) + t.amount; });
+  const topDay       = Object.entries(spendByDay).sort((a, b) => b[1] - a[1])[0];
+  const noSpendDays  = Math.max(0, todayDay - Object.keys(spendByDay).filter(d => d <= todayStr).length);
+  const lastSamePeriod = prevTxns.filter(t => t.type === 'expense' && Number(t.date.slice(8, 10)) <= todayDay).reduce((s, t) => s + t.amount, 0);
+  const perDayLeft   = Math.floor(budgetLeft / (daysInMon - todayDay + 1));
+  const monthName    = today.toLocaleDateString('en-IN', { month: 'short' });
+
+  // ── Savings ──
+  const savingsViaCategory = state.transactions
+    .filter(t => t.type === 'expense' && /saving/i.test(t.category))
+    .reduce((s, t) => s + t.amount, 0);
 
   // ── Pace ──
   const daysElapsed  = Math.max(1, todayDay);
@@ -123,22 +130,17 @@ export default function PlanPage() {
   const weeklyBudget  = Math.round(totalBudget / 4);
   const weekBudgetPct = weeklyBudget > 0 ? Math.min(100, Math.round((weekExp / weeklyBudget) * 100)) : 0;
 
-  // ── Net worth snapshot ──
-  const openingBal = Object.values(state.accountBalances ?? {}).reduce((s, v) => s + v, 0);
-  const netWorth   = openingBal + totalMonthInc - totalMonthExp;
-
-  // ── Top categories ──
-  const categoryTotals = useMemo(() => {
-    const map: Record<string, number> = {};
-    monthTxns.filter(t => t.type === 'expense').forEach(t => { map[t.category] = (map[t.category] ?? 0) + t.amount; });
-    return Object.entries(map).sort((a,b) => b[1]-a[1]).slice(0, 5);
-  }, [monthTxns]);
-
-  // ── Bills ── auto-detect paid from transactions
-  const bills        = useMemo(() => (state.recurringEntries ?? []).sort((a,b) => a.dayOfMonth - b.dayOfMonth), [state.recurringEntries]);
-  const paidCats     = useMemo(() => new Set(monthTxns.filter(t => t.type === 'expense').map(t => t.category)), [monthTxns]);
-  const billsPaid    = bills.filter(b => b.type === 'expense' && paidCats.has(b.category));
-  const billsUnpaid  = bills.filter(b => b.type === 'expense' && !paidCats.has(b.category));
+  // ── Bills ── each transaction in a category settles one bill of that category
+  const bills        = useMemo(() => [...(state.recurringEntries ?? [])].sort((a,b) => a.dayOfMonth - b.dayOfMonth), [state.recurringEntries]);
+  const paidIds      = useMemo(() => {
+    const left: Record<string, number> = {};
+    monthTxns.filter(t => t.type === 'expense').forEach(t => { left[t.category] = (left[t.category] ?? 0) + 1; });
+    const ids = new Set<string>();
+    bills.forEach(b => { if (b.type === 'expense' && left[b.category] > 0) { ids.add(b.id); left[b.category]--; } });
+    return ids;
+  }, [bills, monthTxns]);
+  const billsPaid    = bills.filter(b => paidIds.has(b.id));
+  const billsUnpaid  = bills.filter(b => b.type === 'expense' && !paidIds.has(b.id));
   const billsDueSoon = billsUnpaid.filter(b => b.dayOfMonth >= todayDay && b.dayOfMonth <= todayDay + 7);
   const billsOverdue = billsUnpaid.filter(b => b.dayOfMonth < todayDay);
   const billsFuture  = billsUnpaid.filter(b => b.dayOfMonth > todayDay + 7);
@@ -181,7 +183,9 @@ export default function PlanPage() {
   };
 
   const addAllPresets = async () => {
-    for (const p of PRESET_BILLS) await addPresetBill(p);
+    for (const p of PRESET_BILLS) {
+      if (!bills.some(b => b.category === p.category && b.notes === p.notes)) await addPresetBill(p);
+    }
     setShowPresets(false);
     toast.success('All bills set up!');
   };
@@ -199,17 +203,14 @@ export default function PlanPage() {
     toast.success('Bill updated');
   };
 
-  const markAsPaid = (bill: (typeof bills)[0]) => {
-    // Open add transaction with pre-filled values
-    setBillForm({
-      category: bill.category,
-      amount: String(bill.amount),
-      dayOfMonth: String(todayDay),
-      notes: bill.notes || '',
-      type: 'expense',
-      person: bill.person,
+  const markAsPaid = async (bill: (typeof bills)[0]) => {
+    await addTransaction({
+      date: todayStr, year, month,
+      person: bill.person, type: 'expense', category: bill.category, amount: bill.amount,
+      paymentMode: bill.paymentMode, notes: bill.notes, homeOrDebt: bill.homeOrDebt ?? 'home',
+      accountId: bill.accountId,
     });
-    setAddingBill(true);
+    toast.success(`${bill.category} paid - transaction added`);
   };
 
   const quickAdd = async (cat: string, amount: number, type: 'expense' | 'income', day = 1) => {
@@ -221,17 +222,12 @@ export default function PlanPage() {
     toast.success(`${cat} added`);
   };
 
-  const saveGoal = () => {
-    const v = Number(goalInput) || 0;
-    setSavingsGoal(v);
-    localStorage.setItem(SAVINGS_KEY, String(v));
-    setEditGoal(false);
-    toast.success('Savings goal saved');
+  const saveSavings = async () => {
+    await setCurrentSavings(Number(savingsInput) || 0);
+    setEditSavings(false);
   };
 
   const categories = billForm.type === 'expense' ? expenseCategories : incomeCategories;
-  const goalPct    = savingsGoal > 0 ? Math.min(100, Math.round(((totalMonthInc - totalMonthExp) / savingsGoal) * 100)) : 0;
-  const currentSavings = totalMonthInc - totalMonthExp;
 
   return (
     <div className="pb-24 pt-4 px-3 max-w-lg mx-auto space-y-4 animate-fade-in">
@@ -247,17 +243,17 @@ export default function PlanPage() {
         <div className="relative">
           <p className="text-[11px] font-semibold text-[#C9A84C]/70 uppercase tracking-widest mb-1">Safe to spend today</p>
           <p className={cn('text-4xl font-bold tracking-tight', safeToday > 0 ? 'text-[#C9A84C]' : 'text-white/40')}>
-            {totalBudget > 0 ? fmt(safeToday) : '—'}
+            {fmt(safeToday)}
           </p>
-          {totalBudget > 0 && (
-            <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 pt-3 border-t border-white/[0.08] text-xs text-white/50">
-              <span>{fmt(budgetLeft)} left</span>
-              <span className="text-white/20">•</span>
-              <span>{daysLeft}d to payday</span>
-              <span className="text-white/20">•</span>
-              <span>{fmt(totalMonthExp)} spent</span>
-            </div>
-          )}
+          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 pt-3 border-t border-white/[0.08] text-xs text-white/50">
+            <span>{balance.closing < 0 ? '-' : ''}{fmt(balance.closing)} left</span>
+            {yetToCome > 0 && <span className="text-amber-300/80">{fmt(yetToCome)} yet to come</span>}
+            <span>{daysLeft}d to payday</span>
+            <span>{fmt(totalMonthExp)} spent</span>
+          </div>
+          <p className="text-[10px] text-white/30 mt-1.5">
+            Previous balance {balance.opening < 0 ? '-' : ''}{fmt(balance.opening)} + income {fmt(balance.income)} − expenses {fmt(balance.expense)}
+          </p>
         </div>
       </div>
 
@@ -268,7 +264,7 @@ export default function PlanPage() {
             <CalendarClock className="h-3.5 w-3.5 text-[#C9A84C]" />
           </div>
           <div>
-            <p className="text-xs font-semibold">Payday · {paydayDate}th every month</p>
+            <p className="text-xs font-semibold">Payday · {ordinal(paydayDate)} every month</p>
             <p className="text-[11px] text-muted-foreground">{daysLeft === 1 ? 'Tomorrow!' : `${daysLeft} days away`}</p>
           </div>
         </div>
@@ -339,6 +335,28 @@ export default function PlanPage() {
             <p className="text-[9px] text-muted-foreground mt-0.5">budget {fmt(dailyBudget)}</p>
           </div>
         </div>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="col-span-2 bg-muted/30 rounded-xl p-2.5 flex items-center justify-between">
+            <div>
+              <p className="text-[9px] text-muted-foreground uppercase tracking-wide">Spent 1–{todayDay} {monthName}</p>
+              <p className="text-sm font-bold tabular-nums">{fmt(totalMonthExp)}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-[9px] text-muted-foreground uppercase tracking-wide">Average per day</p>
+              <p className="text-sm font-bold tabular-nums">{fmt(dailyAvg)}</p>
+            </div>
+          </div>
+          <div className="bg-muted/30 rounded-xl p-2.5">
+            <p className="text-[9px] text-muted-foreground uppercase tracking-wide">Highest day</p>
+            <p className="text-sm font-bold tabular-nums">{topDay ? fmt(topDay[1]) : '—'}</p>
+            <p className="text-[9px] text-muted-foreground">{topDay ? `${Number(topDay[0].slice(8, 10))} ${monthName}` : 'No spend yet'}</p>
+          </div>
+          <div className="bg-muted/30 rounded-xl p-2.5">
+            <p className="text-[9px] text-muted-foreground uppercase tracking-wide">No-spend days</p>
+            <p className="text-sm font-bold tabular-nums">{noSpendDays}</p>
+            <p className="text-[9px] text-muted-foreground">of {todayDay} days</p>
+          </div>
+        </div>
         {/* Weekly bar */}
         {weeklyBudget > 0 && (
           <div className="space-y-1">
@@ -378,6 +396,18 @@ export default function PlanPage() {
             </div>
             <div className="h-2 rounded-full bg-muted/40 overflow-hidden">
               <div className="h-full rounded-full bg-blue-500/60 transition-all" style={{ width: `${monthPct}%` }} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="bg-muted/30 rounded-xl p-2.5">
+              <p className="text-[9px] text-muted-foreground uppercase tracking-wide">Budget per day left</p>
+              <p className="text-sm font-bold tabular-nums">{fmt(perDayLeft)}</p>
+              <p className="text-[9px] text-muted-foreground">till month end</p>
+            </div>
+            <div className="bg-muted/30 rounded-xl p-2.5">
+              <p className="text-[9px] text-muted-foreground uppercase tracking-wide">vs same days last month</p>
+              <p className={cn('text-sm font-bold tabular-nums', totalMonthExp > lastSamePeriod ? 'text-rose-400' : 'text-emerald-500')}>{lastSamePeriod > 0 ? fmtS(totalMonthExp - lastSamePeriod) : '—'}</p>
+              <p className="text-[9px] text-muted-foreground">last month {fmt(lastSamePeriod)}</p>
             </div>
           </div>
           {budgetUsedPct > monthPct + 10 && (
@@ -423,73 +453,38 @@ export default function PlanPage() {
         </div>
       )}
 
-      {/* ── Net Worth Snapshot ── */}
-      <div className="surface rounded-2xl p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <Wallet className="h-4 w-4 text-[#C9A84C]" />
-          <h2 className="text-sm font-semibold">Net Worth Snapshot</h2>
-        </div>
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="bg-muted/30 rounded-xl p-2.5">
-            <p className="text-[9px] text-muted-foreground uppercase mb-1">Opening</p>
-            <p className="text-xs font-bold tabular-nums">{fmt(openingBal)}</p>
-          </div>
-          <div className="bg-muted/30 rounded-xl p-2.5">
-            <p className="text-[9px] text-muted-foreground uppercase mb-1">Net</p>
-            <p className={cn('text-xs font-bold tabular-nums', currentSavings >= 0 ? 'text-emerald-400' : 'text-rose-400')}>{fmtS(currentSavings)}</p>
-          </div>
-          <div className="bg-muted/30 rounded-xl p-2.5">
-            <p className="text-[9px] text-muted-foreground uppercase mb-1">Current</p>
-            <p className={cn('text-xs font-bold tabular-nums', netWorth >= openingBal ? 'text-emerald-400' : 'text-rose-400')}>{fmt(netWorth)}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Savings Goal ── */}
+      {/* ── My Savings ── */}
       <div className="surface rounded-2xl p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-purple-400" />
-            <h2 className="text-sm font-semibold">Monthly Savings Goal</h2>
+            <Wallet className="h-4 w-4 text-[#C9A84C]" />
+            <h2 className="text-sm font-semibold">My Savings</h2>
           </div>
-          {!editGoal ? (
-            <button onClick={() => { setGoalInput(String(savingsGoal)); setEditGoal(true); }}
-              className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
-              <Edit3 className="h-3 w-3" /> {savingsGoal > 0 ? 'Edit' : 'Set goal'}
-            </button>
-          ) : (
+          {editSavings ? (
             <div className="flex items-center gap-1.5">
-              <Input type="number" value={goalInput} onChange={e => setGoalInput(e.target.value)}
-                onKeyDown={e => e.key === 'Enter' && saveGoal()}
-                className="w-24 h-7 text-xs text-center" placeholder="₹ amount" />
-              <button onClick={saveGoal} className="w-7 h-7 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-400"><Check className="h-3.5 w-3.5" /></button>
-              <button onClick={() => setEditGoal(false)} className="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-white/40"><X className="h-3.5 w-3.5" /></button>
+              <Input type="number" value={savingsInput} onChange={e => setSavingsInput(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && saveSavings()}
+                className="w-28 h-7 text-xs text-center" placeholder="₹ amount" />
+              <button onClick={saveSavings} className="w-7 h-7 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-400"><Check className="h-3.5 w-3.5" /></button>
+              <button onClick={() => setEditSavings(false)} className="w-7 h-7 rounded-lg bg-muted/40 flex items-center justify-center text-muted-foreground"><X className="h-3.5 w-3.5" /></button>
             </div>
+          ) : (
+            <button onClick={() => { setSavingsInput(String(state.currentSavings ?? '')); setEditSavings(true); }}
+              className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
+              <Edit3 className="h-3 w-3" /> Edit
+            </button>
           )}
         </div>
-        {savingsGoal > 0 ? (
-          <>
-            <div className="flex justify-between text-xs">
-              <span className={cn('font-semibold tabular-nums', currentSavings >= savingsGoal ? 'text-emerald-400' : currentSavings > 0 ? 'text-amber-400' : 'text-rose-400')}>
-                {fmt(Math.max(0, currentSavings))} saved
-              </span>
-              <span className="text-muted-foreground">goal {fmt(savingsGoal)}</span>
-            </div>
-            <div className="h-2.5 rounded-full bg-muted/40 overflow-hidden">
-              <div className={cn('h-full rounded-full transition-all', goalPct >= 100 ? 'bg-emerald-500' : goalPct > 50 ? 'bg-amber-500' : 'bg-purple-500')}
-                style={{ width: `${Math.max(0, goalPct)}%` }} />
-            </div>
-            <p className="text-[11px] text-muted-foreground">
-              {currentSavings >= savingsGoal
-                ? `🎉 Goal reached! ${fmt(currentSavings - savingsGoal)} extra saved.`
-                : currentSavings > 0
-                ? `${fmt(savingsGoal - currentSavings)} more to reach your goal`
-                : `No net savings yet this month`}
-            </p>
-          </>
-        ) : (
-          <p className="text-xs text-muted-foreground">Set a monthly savings target to track your progress.</p>
-        )}
+        <div className="grid grid-cols-2 gap-2">
+          <div className="bg-muted/30 rounded-xl p-3">
+            <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-1">Current savings</p>
+            <p className="text-sm font-bold tabular-nums">{fmt(state.currentSavings ?? 0)}</p>
+          </div>
+          <div className="bg-muted/30 rounded-xl p-3">
+            <p className="text-[9px] text-muted-foreground uppercase tracking-wide mb-1">Savings entries, all months</p>
+            <p className="text-sm font-bold tabular-nums">{fmt(savingsViaCategory)}</p>
+          </div>
+        </div>
       </div>
 
       {/* ── Income Status ── */}
@@ -518,42 +513,6 @@ export default function PlanPage() {
           ) : (
             <p className="text-xs text-emerald-400">✓ All income received this month</p>
           )}
-        </div>
-      )}
-
-      {/* ── Top Spending Categories ── */}
-      {categoryTotals.length > 0 && (
-        <div className="surface rounded-2xl p-4 space-y-3">
-          <div className="flex items-center gap-2">
-            <TrendingDown className="h-4 w-4 text-rose-400" />
-            <h2 className="text-sm font-semibold">Top Spending This Month</h2>
-          </div>
-          <div className="space-y-2">
-            {categoryTotals.map(([cat, amt], i) => {
-              const pct = totalMonthExp > 0 ? Math.round((amt / totalMonthExp) * 100) : 0;
-              const budgetForCat = expSources.find(s => s.name === cat)?.defaultBudget ?? 0;
-              const over = budgetForCat > 0 && amt > budgetForCat;
-              return (
-                <div key={cat} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-muted-foreground w-3">{i+1}.</span>
-                      <span className={cn('font-medium', over ? 'text-rose-400' : '')}>{cat}</span>
-                      {over && <span className="text-[9px] text-rose-400 bg-rose-500/10 px-1 rounded">over</span>}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-muted-foreground text-[10px]">{pct}%</span>
-                      <span className="font-semibold tabular-nums">{fmt(amt)}</span>
-                    </div>
-                  </div>
-                  <div className="h-1 rounded-full bg-muted/40 overflow-hidden">
-                    <div className={cn('h-full rounded-full', over ? 'bg-rose-500' : i === 0 ? 'bg-amber-500' : 'bg-blue-500/60')}
-                      style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         </div>
       )}
 

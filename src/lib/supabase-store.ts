@@ -106,7 +106,8 @@ export async function loadFromSupabase(userId: string): Promise<FinancialState> 
     const state: FinancialState = {
       transactions,
       budgets,
-      recurringEntries,
+      // app_config is the source of truth; the table is only read for bills saved before that
+      recurringEntries: configMap['recurringEntries'] ?? recurringEntries,
       monthData: [],
       initialBalances: configMap['initialBalances'] || defaultState.initialBalances,
       accountBalances: configMap['accountBalances'] || {},
@@ -121,6 +122,7 @@ export async function loadFromSupabase(userId: string): Promise<FinancialState> 
       overallBudget: configMap['overallBudget'],
       summaryConfig: configMap['summaryConfig'],
       paydayDate: configMap['paydayDate'],
+      currentSavings: configMap['currentSavings'],
     };
 
     saveLocalState(state, userId);
@@ -171,35 +173,13 @@ export async function saveBudget(budget: Budget, userId: string): Promise<void> 
   if (error) console.error('Error saving budget:', error);
 }
 
-export async function saveRecurring(entry: RecurringEntry, userId: string): Promise<void> {
-  const { error } = await supabase.from('recurring_entries').upsert({
-    id: entry.id,
-    user_id: userId,
-    person: entry.person,
-    type: entry.type,
-    category: entry.category,
-    amount: entry.amount,
-    payment_mode: entry.paymentMode,
-    notes: entry.notes || '',
-    day_of_month: entry.dayOfMonth,
-    transfer_to: entry.transferTo || null,
-    home_or_debt: entry.homeOrDebt || 'home',
-    account_id: entry.accountId || null,
-  });
-  if (error) console.error('Error saving recurring entry:', error);
-}
-
-export async function deleteRecurringFromDB(id: string, userId: string): Promise<void> {
-  const { error } = await supabase.from('recurring_entries').delete().eq('id', id).eq('user_id', userId);
-  if (error) console.error('Error deleting recurring:', error);
-}
-
-export async function saveConfig(key: string, value: any, userId: string): Promise<void> {
+export async function saveConfig(key: string, value: any, userId: string): Promise<boolean> {
   const { error } = await supabase.from('app_config').upsert(
     { key, value, user_id: userId, updated_at: new Date().toISOString() },
     { onConflict: 'key,user_id' }
   );
   if (error) console.error(`Error saving config [${key}]:`, error);
+  return !error;
 }
 
 // ─── User registration ────────────────────────────────────────────────────────
@@ -269,7 +249,7 @@ export async function migrateLocalToSupabase(userId: string): Promise<{ success:
     const local = loadLocalState(userId);
     for (const txn of local.transactions) await saveTransaction(txn, userId);
     for (const b of local.budgets) await saveBudget(b, userId);
-    for (const r of local.recurringEntries) await saveRecurring(r, userId);
+    await saveConfig('recurringEntries', local.recurringEntries, userId);
     await saveConfig('accountBalances', local.accountBalances, userId);
     await saveConfig('initialBalances', local.initialBalances, userId);
     if (local.incomeSources) await saveConfig('incomeSources', local.incomeSources, userId);

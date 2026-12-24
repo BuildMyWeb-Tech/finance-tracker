@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { Transaction, Budget, RecurringEntry, FinancialState, Person, IncomeSource, ExpenseSource, Account, TransactionGroup, SummaryConfig } from '@/lib/types';
 import { generateId, normalizeTransaction } from '@/lib/financial-store';
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,11 +9,10 @@ import {
   saveTransaction,
   deleteTransactionFromDB,
   saveBudget,
-  saveRecurring,
-  deleteRecurringFromDB,
   saveConfig,
   migrateLocalToSupabase,
 } from '@/lib/supabase-store';
+import { toast } from 'sonner';
 
 export interface MissingMoneyEntry {
   date: string;
@@ -44,6 +43,7 @@ interface FinanceContextType {
   setOverallBudget: (amount: number) => Promise<void>;
   setSummaryConfig: (cfg: SummaryConfig) => Promise<void>;
   setPaydayDate: (day: number) => Promise<void>;
+  setCurrentSavings: (amount: number) => Promise<void>;
   missingMoneyLog: MissingMoneyEntry[];
   logMissingMoney: (date: string, amount: number) => void;
   migrateData: () => Promise<{ success: boolean; message: string }>;
@@ -164,20 +164,26 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
 
   // ─── RECURRING ────────────────────────────────────────────────────────────
 
-  const addRecurring = useCallback(async (entry: Omit<RecurringEntry, 'id'>) => {
-    const newEntry: RecurringEntry = { ...entry, id: generateId() };
-    setState(s => ({ ...s, recurringEntries: [...s.recurringEntries, newEntry] }));
+  // Ref keeps back-to-back saves (e.g. "Add All") from overwriting each other
+  const recurringRef = useRef(state.recurringEntries);
+  recurringRef.current = state.recurringEntries;
+
+  const saveBills = useCallback(async (next: RecurringEntry[]) => {
+    recurringRef.current = next;
+    setState(s => ({ ...s, recurringEntries: next }));
     setIsSyncing(true);
-    await saveRecurring(newEntry, userId);
+    const ok = await saveConfig('recurringEntries', next, userId);
+    if (!ok) toast.error('Bills could not be saved to the database');
     setIsSyncing(false);
   }, [userId]);
 
+  const addRecurring = useCallback(async (entry: Omit<RecurringEntry, 'id'>) => {
+    await saveBills([...recurringRef.current, { ...entry, id: generateId() }]);
+  }, [saveBills]);
+
   const deleteRecurring = useCallback(async (id: string) => {
-    setState(s => ({ ...s, recurringEntries: s.recurringEntries.filter(r => r.id !== id) }));
-    setIsSyncing(true);
-    await deleteRecurringFromDB(id, userId);
-    setIsSyncing(false);
-  }, []);
+    await saveBills(recurringRef.current.filter(r => r.id !== id));
+  }, [saveBills]);
 
   // ─── BALANCES ─────────────────────────────────────────────────────────────
 
@@ -254,6 +260,11 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     await saveConfig('paydayDate', day, userId);
   }, [userId]);
 
+  const setCurrentSavings = useCallback(async (amount: number) => {
+    setState(s => ({ ...s, currentSavings: amount }));
+    if (!await saveConfig('currentSavings', amount, userId)) toast.error('Savings could not be saved to the database');
+  }, [userId]);
+
   const setSummaryConfig = useCallback(async (cfg: SummaryConfig) => {
     setState(s => ({ ...s, summaryConfig: cfg }));
     await saveConfig('summaryConfig', cfg, userId);
@@ -301,6 +312,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       setOverallBudget,
       setSummaryConfig,
       setPaydayDate,
+      setCurrentSavings,
       missingMoneyLog, logMissingMoney,
       migrateData, refreshFromCloud,
       selectedYear, selectedMonth, setSelectedYear, setSelectedMonth,

@@ -510,6 +510,12 @@ export function getMissingMoney(
 // BUDGET / SPENDING
 // ─────────────────────────────────────────────────────────────────────────────
 
+export function daysUntilPayday(payday: number, today = new Date()): number {
+  const thisMonth = new Date(today.getFullYear(), today.getMonth(), payday);
+  const next = thisMonth > today ? thisMonth : new Date(today.getFullYear(), today.getMonth() + 1, payday);
+  return Math.max(1, Math.ceil((next.getTime() - today.getTime()) / 86400000));
+}
+
 export function getBudgetForCategory(budgets: Budget[], category: string, year: number, month: number): number {
   const found = budgets.find(b => b.category === category && b.year === year && b.month === month);
   return found ? found.amount : (DEFAULT_BUDGETS[category] || 0);
@@ -530,15 +536,16 @@ export function getOverspendCategories(
   year: number,
   month: number,
   homeExpenseCategories?: string[],
+  defaultBudgets: Record<string, number> = {},
 ) {
   const spending = getCategorySpending(txns, year, month);
   const cats = homeExpenseCategories && homeExpenseCategories.length > 0
     ? homeExpenseCategories
     : EXPENSE_CATEGORIES; // fallback only if nothing configured
   return cats.map(cat => {
-    // Only use explicitly-set budgets — never DEFAULT_BUDGETS fallback
+    // Month override, else the budget from Settings; never the hardcoded DEFAULT_BUDGETS
     const explicitEntry = budgets.find(b => b.category === cat && b.year === year && b.month === month);
-    const budget    = explicitEntry ? explicitEntry.amount : 0;
+    const budget    = explicitEntry ? explicitEntry.amount : (defaultBudgets[cat] ?? 0);
     const actual    = spending[cat] || 0;
     const remaining = rc(budget - actual);
     const percent   = budget > 0 ? Math.round((actual / budget) * 100) : 0;

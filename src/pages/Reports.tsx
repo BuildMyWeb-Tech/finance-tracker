@@ -288,7 +288,7 @@ export default function Reports() {
       {activeTab === 'analytics' ? (
         <>
           <OverspendAnalytics />
-          <AnalyticsCharts />
+          <AnalyticsCharts timeRange="yearly" />
         </>
       ) : (
         <>

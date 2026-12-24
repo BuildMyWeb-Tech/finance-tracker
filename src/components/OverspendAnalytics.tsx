@@ -31,7 +31,7 @@ export default function OverspendAnalytics() {
   const monthlyData = useMemo((): MonthOverspend[] => {
     return Array.from({ length: 12 }, (_, i) => {
       const m = i + 1;
-      const cats = getOverspendCategories(state.transactions, state.budgets, selectedYear, m, expenseCats);
+      const cats = getOverspendCategories(state.transactions, state.budgets, selectedYear, m, expenseCats, Object.fromEntries((state.expenseSources ?? []).map(x => [x.name, x.defaultBudget])));
       const overspent = cats.filter(c => c.overspent);
       const totalBudget = cats.reduce((s, c) => s + c.budget, 0);
       const totalSpent = cats.reduce((s, c) => s + c.actual, 0);
@@ -56,7 +56,7 @@ export default function OverspendAnalytics() {
     const map: Record<string, { totalOver: number; monthsOver: number; totalSpent: number; totalBudget: number }> = {};
 
     for (let i = 0; i < 12; i++) {
-      const cats = getOverspendCategories(state.transactions, state.budgets, selectedYear, i + 1, expenseCats);
+      const cats = getOverspendCategories(state.transactions, state.budgets, selectedYear, i + 1, expenseCats, Object.fromEntries((state.expenseSources ?? []).map(x => [x.name, x.defaultBudget])));
       for (const c of cats) {
         if (!map[c.category]) map[c.category] = { totalOver: 0, monthsOver: 0, totalSpent: 0, totalBudget: 0 };
         map[c.category].totalSpent += c.actual;

@@ -1,8 +1,6 @@
-import { useMemo } from 'react';
 import { useFinance } from '@/contexts/FinanceContext';
-import { useAppData } from '@/hooks/useAppData';
 import {
-  getTotalBalance, getAccountBalance, getOverspendCategories,
+  getTotalBalance, getOverspendCategories, daysUntilPayday,
 } from '@/lib/financial-store';
 import { MONTH_NAMES } from '@/lib/types';
 import MonthSelector from '@/components/MonthSelector';
@@ -12,7 +10,6 @@ import { cn } from '@/lib/utils';
 
 export default function Dashboard() {
   const { state, selectedYear, selectedMonth } = useFinance();
-  const { accounts } = useAppData();
 
   const totals = getTotalBalance(
     state.transactions, selectedYear, selectedMonth,
@@ -20,17 +17,16 @@ export default function Dashboard() {
   );
 
   const expenseCats = (state.expenseSources ?? []).map(s => s.name);
-  const topOverspend = getOverspendCategories(state.transactions, state.budgets, selectedYear, selectedMonth, expenseCats)
+  const defaultBudgets = Object.fromEntries((state.expenseSources ?? []).map(s => [s.name, s.defaultBudget]));
+  const topOverspend = getOverspendCategories(state.transactions, state.budgets, selectedYear, selectedMonth, expenseCats, defaultBudgets)
     .filter(o => o.overspent)
-    .sort((a, b) => (b.actual - b.budget) - (a.actual - a.budget))
-    .slice(0, 5);
+    .sort((a, b) => (b.actual - b.budget) - (a.actual - a.budget));
 
-  const getAccBal = (id: string) =>
-    getAccountBalance(state.transactions, id, selectedYear, selectedMonth, state.accountBalances);
-
-  const openingBalance = useMemo(() =>
-    accounts.reduce((sum, acc) => sum + getAccBal(acc.id).opening, 0),
-  [state.transactions, state.accountBalances, selectedYear, selectedMonth, accounts]);
+  // Safe to spend is always about the real current month: previous balance + income - expenses
+  const now = new Date();
+  const current = getTotalBalance(state.transactions, now.getFullYear(), now.getMonth() + 1, state.initialBalances, state.accountBalances);
+  const daysLeft = daysUntilPayday(state.paydayDate ?? 1);
+  const safe = Math.max(0, Math.floor(current.closing / daysLeft));
 
   const savingsRate = totals.income > 0
     ? Math.round(((totals.income - totals.expense) / totals.income) * 100)
@@ -68,7 +64,7 @@ export default function Dashboard() {
             {totals.closing >= 0 ? '' : '-'}{fmt(totals.closing)}
           </p>
           <div className="flex items-center gap-3 mt-3 pt-3 border-t border-black/15">
-            <span className="text-[11px] opacity-70">Opening {fmt(openingBalance)}</span>
+            <span className="text-[11px] opacity-70">Opening {totals.opening < 0 ? '-' : ''}{fmt(totals.opening)}</span>
             <span className="text-[11px] opacity-50">•</span>
             <span className={cn('text-[11px] font-semibold', totals.savings >= 0 ? 'opacity-80' : 'text-red-800')}>
               Net {totals.savings >= 0 ? '+' : '-'}{fmt(totals.savings)}
@@ -103,38 +99,13 @@ export default function Dashboard() {
       </div>
 
       {/* ── Safe to Spend Today ── */}
-      {(() => {
-        const today2 = new Date();
-        const paydayDay = (state as any).paydayDate ?? 1;
-        const thisMonthExp = state.transactions
-          .filter(t => t.type === 'expense' && t.year === today2.getFullYear() && t.month === today2.getMonth() + 1)
-          .reduce((s, t) => s + t.amount, 0);
-        const budget = state.overallBudget ?? 0;
-        if (budget === 0) return null;
-        const rem = Math.max(0, budget - thisMonthExp);
-        const paydayThisMonth = new Date(today2.getFullYear(), today2.getMonth(), paydayDay);
-        const daysLeft = paydayThisMonth > today2
-          ? Math.ceil((paydayThisMonth.getTime() - today2.getTime()) / 86400000)
-          : Math.ceil((new Date(today2.getFullYear(), today2.getMonth() + 1, paydayDay).getTime() - today2.getTime()) / 86400000);
-        const safe = Math.max(0, Math.floor(rem / Math.max(1, daysLeft)));
-        return (
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1e1608] to-[#120e04] border border-[#C9A84C]/20 p-4">
-            <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-[#C9A84C]/10 blur-xl" />
-            <div className="relative flex items-center justify-between">
-              <div>
-                <p className="text-[10px] font-semibold text-[#C9A84C]/70 uppercase tracking-widest mb-0.5">Safe to spend today</p>
-                <p className="text-2xl font-bold text-[#C9A84C] tabular-nums">{fmt(safe)}</p>
-                <p className="text-[10px] text-white/35 mt-1">{fmt(rem)} left · {daysLeft}d to payday</p>
-              </div>
-              <div className="text-right shrink-0">
-                <p className="text-[10px] text-white/40 mb-0.5">Spent</p>
-                <p className="text-sm font-bold text-rose-400 tabular-nums">{fmt(thisMonthExp)}</p>
-                <p className="text-[10px] text-white/40 mt-1">of {fmt(budget)}</p>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#1e1608] to-[#120e04] border border-[#C9A84C]/20 p-4">
+        <p className="text-[10px] font-semibold text-[#C9A84C]/70 uppercase tracking-widest mb-0.5">Safe to spend today</p>
+        <p className="text-2xl font-bold text-[#C9A84C] tabular-nums">{fmt(safe)}</p>
+        <p className="text-[10px] text-white/40 mt-1">
+          {current.closing < 0 ? '-' : ''}{fmt(current.closing)} left · {daysLeft}d to payday · {fmt(current.expense)} spent
+        </p>
+      </div>
 
       {/* Savings Rate */}
       <div className="surface p-4 rounded-2xl flex items-center gap-4">
@@ -221,11 +192,13 @@ export default function Dashboard() {
           <div className="space-y-2">
             {topOverspend.map(o => (
               <div key={o.category}>
-                <div className="flex justify-between items-center text-sm mb-1">
+                <div className="flex justify-between items-center text-sm mb-0.5">
                   <span className="text-destructive font-medium">{o.category}</span>
-                  <span className="text-destructive font-semibold text-xs">
-                    {fmt(o.actual - o.budget)} over
-                  </span>
+                  <span className="text-destructive font-semibold text-xs">{fmt(o.actual - o.budget)} over</span>
+                </div>
+                <div className="flex justify-between text-[11px] text-muted-foreground mb-1 tabular-nums">
+                  <span>Budget {fmt(o.budget)}</span>
+                  <span>Spent {fmt(o.actual)}</span>
                 </div>
                 <Progress value={100} className="h-1 [&>div]:bg-destructive" />
               </div>
